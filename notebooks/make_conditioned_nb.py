@@ -17,14 +17,7 @@ import nbformat as nbf
 DATA = (
     sys.argv[1]
     if len(sys.argv) > 1
-    else os.path.join(
-        "..",
-        "..",
-        "..",
-        "mojito_data",
-        "processed_data",
-        "processed_segments_w_downsampling.h5",
-    )
+    else "mojito_data/processed_data/processed_segments_w_downsampling.h5"
 )
 TAG = sys.argv[2] if len(sys.argv) > 2 else ""
 SEG = int(sys.argv[4]) if len(sys.argv) > 4 else 0
