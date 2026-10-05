@@ -71,7 +71,7 @@ def fig_ingredients(S) -> None:
             "C1",
             lw=1.5,
             ls="--",
-            label=r"one prior draw ($\pm2$ dex)",
+            label=r"one prior draw ($\pm2$ in $\log_{10}$)",
         )
         ax.plot(
             kd["freq"][~ghost],
@@ -139,7 +139,7 @@ def fig_mle_spectra(S, x0, x_single, x_zoom) -> None:
             color="C3",
             lw=2.0,
             ls="--",
-            label=r"zoom scheme MLE, $\pm10$ dex",
+            label=r"zoom scheme MLE, $\pm10$ in $\log_{10}$",
         )
         ax.plot(S.knot_f[sl], 10 ** x_zoom[sl], "o", color="C3", ms=8)
         ax.set_ylabel(unit, fontsize=F["label"])
@@ -163,14 +163,14 @@ def fig_mle_spectra(S, x0, x_single, x_zoom) -> None:
         C_data,
         color="C3",
         lw=2.2,
-        label=r"zoom scheme, $\boldsymbol{C}_{\rm data}$",
+        label=r"zoom scheme, $\boldsymbol{\Sigma}_{\rm data}$",
     )
     ax.loglog(
         freq,
         C_inst,
         color="C0",
         lw=2.2,
-        label=r"instrument covariance $\boldsymbol{C}$",
+        label=r"instrument covariance $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
     )
     ax.set_ylim(1e-46, 1e-36)
     ax.set_ylabel(r"$S_X$ [Hz$^{-1}$]", fontsize=F["label"])

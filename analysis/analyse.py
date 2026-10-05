@@ -175,7 +175,7 @@ def main(segment: int = 0) -> None:
             color="C0",
             alpha=0.35,
             lw=0,
-            label="instrument $\\mathbf{C}$, 90% band",
+            label="instrument $\\mathbf{\\Sigma}_{\\mathrm{inst}}$, 90% band",
         )
         ax.loglog(freq, di[i50, :, ch], color="C0", lw=0.8)
         ax.set_ylabel(f"$S_{XYZ[ch]}$ [Hz$^{{-1}}$]")
@@ -236,7 +236,7 @@ def main(segment: int = 0) -> None:
             re_i[i50, :, row],
             color="C0",
             lw=0.7,
-            label="instrument $\\mathbf{C}$, median",
+            label="instrument $\\mathbf{\\Sigma}_{\\mathrm{inst}}$, median",
         )
         ax.set_xscale("log")
         ax.set_yscale("symlog", linthresh=1e-42)
@@ -402,7 +402,7 @@ def main(segment: int = 0) -> None:
         nfev = sum(r["nfev"] for r in z["rounds"]) + z["polish"]["nfev"]
         conv = "/".join(f"{r['n_converged']}" for r in z["rounds"])
         lines.append(
-            f"zoom, $\\pm{w / 2:g}$ dex & {n_opt} & {conv} & {nfev} & {z['time']:.0f}\\,s & {z['logL']:.1f} \\\\"
+            f"zoom, $\\pm{w / 2:g}$ in $\\log_{{10}}$ & {n_opt} & {conv} & {nfev} & {z['time']:.0f}\\,s & {z['logL']:.1f} \\\\"
         )
     lines.append("% --- Table: MLE vs posterior per knot ---")
     for k in analysis["knots"]:

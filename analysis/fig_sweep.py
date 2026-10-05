@@ -108,7 +108,7 @@ def main() -> None:
         f_zero * 1e3,
         "o",
         color="C3",
-        label="zero of the fitted $[\\mathbf{C}]_{XX}$",
+        label="zero of the fitted $[\\mathbf{\\Sigma}_{\\mathrm{inst}}]_{XX}$",
     )
     ax.plot(
         days, f_pred * 1e3, "k--", lw=0.9, label=r"$1/(4\bar{d})$ from the stored LTTs"
@@ -154,7 +154,7 @@ def main() -> None:
             )
     for ax, f0 in zip(axes, (30, 60, 90)):
         ax.set_xlabel("f [mHz]")
-        ax.set_title(f"$[\\mathbf{{C}}]_{{XX}}$ near {f0} mHz", fontsize=9)
+        ax.set_title(f"$[\\mathbf{{\\Sigma}}_{{\\mathrm{{inst}}}}]_{{XX}}$ near {f0} mHz", fontsize=9)
     axes[0].set_ylabel("PSD [Hz$^{-1}$]")
     axes[0].legend(fontsize=7)
     fig.savefig(FIG / "fig_sweep_zeros.png")

@@ -86,7 +86,7 @@
   <text class="title" x="816" y="343">3  Whittle likelihood</text>
   <text class="mono" x="1040" y="343">likelihood.py</text>
   <text class="t" x="816" y="366">per bin, 3×3 blocks, closed-form inverse:</text>
-  <text class="mono" x="816" y="386">C_data(f) = k ⊛ [ R(f) C(f;λ) + A(f;λ) ]</text>
+  <text class="mono" x="816" y="386">Σ_data(f) = k ⊛ [ R(f) Σ_inst(f;λ) + A(f;λ) ]</text>
   <text class="t" x="816" y="407">17 knot values λ; JAX jit + grad, ~3 ms per call</text>
   <text class="t" x="816" y="425">(numpy backend available)</text>
 
@@ -147,7 +147,7 @@
   <rect class="box use" x="440" y="816" width="700" height="200"/>
   <text class="title" x="456" y="839">What a downstream analysis calls</text>
   <text class="mono" x="456" y="864">C = get_XYZ_cov(path, f, t)</text>
-  <text class="t" x="472" y="882">instrument covariance C(f): a 3×3 Hermitian matrix at every f of any grid, from the segment nearest to epoch t</text>
+  <text class="t" x="472" y="882">instrument covariance Σ_inst(f): a 3×3 Hermitian matrix at every f of any grid, from the segment nearest to epoch t</text>
   <text class="mono" x="456" y="905">f_seg, C_data = get_XYZ_data_cov(path, t)</text>
   <text class="t" x="472" y="923">covariance of the conditioned, tapered segment on its own DFT grid: what whitens the MojitoProcessor data</text>
   <text class="mono" x="456" y="946">lisa-noise-verify --config run.yaml --segment k [--output fig.png]</text>

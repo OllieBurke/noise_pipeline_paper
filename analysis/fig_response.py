@@ -81,7 +81,7 @@ def main(segment: int = 0) -> None:
     bx.axhline(1.0, color="k", ls="--", lw=2.0)
     bx.set_xlim(*SCIENCE_BAND)
     bx.set_xlabel("f [Hz]")
-    bx.set_ylabel(r"$A_{XX}\,/\,R\,C_{XX}$")
+    bx.set_ylabel(r"$A_{XX}\,/\,R\,[\boldsymbol{\Sigma}_{\mathrm{inst}}]_{XX}$")
     bx.set_title(r"aliased power relative to the direct term, $X$")
 
     fig.savefig(FIG / "fig_response.png")

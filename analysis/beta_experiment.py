@@ -274,7 +274,7 @@ def main() -> None:
                 color="C3",
                 lw=2.4,
                 ls="--",
-                label=r"data model $\boldsymbol{C}_{\rm data}$",
+                label=r"data model $\boldsymbol{\Sigma}_{\rm data}$",
             )
             ax.plot(
                 f[sel] * scale,
@@ -282,7 +282,7 @@ def main() -> None:
                 color="C0",
                 lw=2.4,
                 ls="--",
-                label=r"instrument covariance $\boldsymbol{C}$",
+                label=r"instrument covariance $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
             )
             ax.set_yscale("log")
             ax.set_ylim(y_lo, y_hi)

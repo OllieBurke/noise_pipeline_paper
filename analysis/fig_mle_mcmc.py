@@ -113,8 +113,8 @@ def draw_channel(ax, f, P, band, mle_data, mle_inst, lw=2.0):
 CHANNEL_LABELS = [
     "periodogram",
     "MCMC, median and 90% band",
-    r"MLE, data model $\boldsymbol{C}_{\rm data}$",
-    r"MLE, instrument covariance $\boldsymbol{C}$",
+    r"MLE: $\boldsymbol{\Sigma}_{\rm data}$",
+    r"MLE: $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
 ]
 
 
@@ -186,7 +186,7 @@ def main(segment: int = 0) -> None:
                 ],
                 [
                     "injected (seed)",
-                    r"zoom scheme MLE, $\pm10$ dex",
+                    r"zoom scheme MLE, $\pm10$ in $\log_{10}$",
                     "MCMC, median and 90% band",
                 ],
                 fontsize=F["legend"],
