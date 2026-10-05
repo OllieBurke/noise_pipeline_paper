@@ -1,8 +1,8 @@
 """Does a sharper anti-alias filter remove the aliased power in the T channel?
 
-Reprocesses the raw L1 file with MojitoProcessor exactly as for the paper's data
-set except for the Kaiser parameter of the anti-alias FIR, beta = 31 instead of
-5 (same 401 taps), writes ``lisa_data/processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5``
+Reprocesses the raw L1 file with MojitoProcessor exactly as for the beta = 5
+data set except for the Kaiser parameter of the anti-alias FIR, beta = 31 instead
+of 5 (same 401 taps; beta = 31 is the baseline of the paper), writes ``lisa_data/processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5``
 and compares segment 0 of the two files: the FIR response, the T-channel
 periodogram against the data model and the instrument covariance at the injected
 spectra, the fraction of aliased power in T, and the whitened residual per band.
@@ -26,7 +26,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 from common import (
-    DATA_FILE,
+    DATA_FILES,
     FIG,
     N_LTT_EPOCHS,
     OUT,
@@ -44,8 +44,8 @@ from lisa_noise.modelled.response import decimation_response  # noqa: E402
 from lisa_noise.modelled.window import build_window  # noqa: E402
 
 RAW_FILE = ROOT / "lisa_data" / "simulated_noise_30_days_L1_ext.h5"
-BETA_FILE = ROOT / "lisa_data" / "processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5"
 BETA_NEW = 31.0
+DATA_FILE, BETA_FILE = DATA_FILES[5.0], DATA_FILES[BETA_NEW]  # beta = 5 and beta = 31
 BAND_EDGES = np.array([1e-4, 1e-3, 1e-2, 3e-2, 5e-2, 6e-2, 7e-2, 8e-2, 9e-2, 0.1])
 
 plt.rcParams.update(

@@ -4,7 +4,7 @@ Every script in this directory builds the same objects through :func:`setup`:
 the conditioned segment, the knots and prior box, the full data model of the
 paper (taper convolution, filter/decimation response, aliased power, geometry
 averaged over eight epochs, no mask) and the compiled JAX likelihood with its
-gradient. Results go to ``analysis/output``, figures to ``figures/paper`` (where
+gradient, in the form with the data outer product ``d d^dagger`` precomputed. Results go to ``analysis/output``, figures to ``figures/paper`` (where
 ``main.tex`` reads them).
 
 The scripts need the ``lisa-noise`` package (installed editable in that
@@ -33,7 +33,10 @@ import jax.numpy as jnp
 jax.config.update("jax_enable_x64", True)
 
 from lisa_noise.io.read import load_segment  # noqa: E402
-from lisa_noise.likelihood.likelihood import log_likelihood  # noqa: E402
+from lisa_noise.likelihood.likelihood import (  # noqa: E402
+    data_covariance,
+    log_likelihood_from_data_cov,
+)
 from lisa_noise.linalg import _inverse_and_logdet_3x3  # noqa: E402
 from lisa_noise.modelled.compute_covariance import TDI2NoiseModel  # noqa: E402
 from lisa_noise.modelled.knots import build_knots  # noqa: E402
@@ -47,9 +50,19 @@ HERE = Path(__file__).resolve().parent
 # The lisa-noise checkout: the package (editable install in its .venv) and the
 # processed data under lisa_data/. Override with LISA_NOISE_DIR.
 ROOT = Path(os.environ.get("LISA_NOISE_DIR", "~/Documents/Work/Code/lisa-noise")).expanduser()
-DATA_FILE = ROOT / "lisa_data" / "processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5"
-OUT = HERE / "output"
-FIG = HERE.parent / "figures" / "paper"  # main.tex reads the figures from here
+# The two conditionings of the same L1 record, by the Kaiser parameter of the
+# anti-alias FIR. beta = 31 is the baseline of the paper; beta = 5 is kept as the
+# stress test of the data model and is selected with LISA_NOISE_BETA=5, which
+# also sends the results and figures to their own directories.
+DATA_FILES = {
+    31.0: ROOT / "lisa_data" / "processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5",
+    5.0: ROOT / "lisa_data" / "processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5",
+}
+BETA = float(os.environ.get("LISA_NOISE_BETA", "31"))
+DATA_FILE = DATA_FILES[BETA]
+_TAG = "" if BETA == 31.0 else f"_beta{BETA:g}"
+OUT = HERE / f"output{_TAG}"
+FIG = HERE.parent / "figures" / f"paper{_TAG}"  # main.tex reads figures/paper
 OUT.mkdir(exist_ok=True)
 FIG.mkdir(exist_ok=True)
 
@@ -85,6 +98,7 @@ class Setup:
     grad: Callable[[Any], Any]  # jitted gradient
     t_setup: float
     info: dict = field(default_factory=dict)
+    data_cov: Any = None  # (Nf, 3, 3) d d^dagger, precomputed for the likelihood
 
     # ── convenience ────────────────────────────────────────────────────────
     @property
@@ -189,10 +203,13 @@ def setup(
         kw["response"] = seg.processing_kwargs
     model = TDI2NoiseModel(freq, seg.ltts, knots, **kw)
 
-    data_j, freq_j = jnp.asarray(data), jnp.asarray(freq)
+    # The quadratic form is Tr(C^-1 D) with D = d d^dagger fixed, so D is formed
+    # once here and the data never enter the compiled likelihood.
+    data_cov = data_covariance(data, None, np)
+    freq_j, D_j = jnp.asarray(freq), jnp.asarray(data_cov)
 
     def _logl(p):
-        return log_likelihood(p, freq_j, data_j, model, N, dt, mask=None, xp=jnp)
+        return log_likelihood_from_data_cov(p, freq_j, D_j, model, N, dt, mask=None, xp=jnp)
 
     logl = jax.jit(_logl)
     logl_batch = jax.jit(jax.vmap(_logl))
@@ -232,6 +249,7 @@ def setup(
         grad,
         t_setup,
         info,
+        data_cov,
     )
 
 

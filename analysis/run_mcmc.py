@@ -2,8 +2,13 @@
 
 Runs eryn's ``EnsembleSampler`` (40 walkers × 3 temperatures) on the full data
 model with the uniform ±10 dex prior box, the walkers started in a small ball
-around the ±10 dex zoom maximum of ``run_mle.py``. The likelihood is evaluated
-for all walkers at once through ``jax.vmap``. Writes
+around the ±10 dex zoom maximum of ``run_mle.py``. Eryn hands over the proposed
+walkers of all temperatures in one call (``vectorize=True``); they are
+evaluated one compiled call each, ``N_THREADS`` at a time in a thread pool.
+On a CPU this beats a ``jax.vmap`` over the batch by about three times: the
+batched intermediates, 40 walkers x 60 420 bins x 3 x 3 complex entries, no
+longer fit in cache, whereas one walker's do, and jitted calls release the
+GIL so the threads run in parallel. Writes
 ``paper/output/mcmc_segment{k}.npz`` with the cold chain after burn-in, the
 per-sample log-likelihoods, acceptance fractions and timings, and the posterior
 percentile bands of the XYZ auto- and cross-spectra (data model and instrument
@@ -16,6 +21,7 @@ from __future__ import annotations
 
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
@@ -28,6 +34,7 @@ if not hasattr(np, "in1d"):
     np.in1d = lambda a, b, **kw: np.isin(a, b, **kw).ravel()  # type: ignore[attr-defined]
 
 NWALKERS, NTEMPS = 40, 3
+N_THREADS = 8  # single-walker likelihood calls evaluated concurrently
 BALL_DEX = 0.05  # start-ball width where the Laplace width is unusable
 N_BAND_SAMPLES = 400  # posterior draws used for the spectral bands
 PERCENTILES = (5.0, 16.0, 50.0, 84.0, 95.0)
@@ -56,14 +63,17 @@ def main(segment: int = 0, nsteps: int = 2000, burn: int = 500) -> None:
     priors = ProbDistContainer({i: uniform_dist(lb[i], ub[i]) for i in range(ndim)})
 
     n_calls = [0]
+    pool = ThreadPoolExecutor(N_THREADS)
 
     def log_like(X):
         X = np.atleast_2d(np.asarray(X, dtype=float))
         n_calls[0] += X.shape[0]
-        out = []
-        for i in range(0, X.shape[0], NWALKERS):
-            out.append(np.asarray(S.logl_batch(jnp.asarray(X[i : i + NWALKERS]))))
-        return np.concatenate(out)
+        Xj = jnp.asarray(X)
+        return np.fromiter(
+            pool.map(lambda i: float(S.logl(Xj[i])), range(X.shape[0])),
+            dtype=float,
+            count=X.shape[0],
+        )
 
     sampler = EnsembleSampler(
         NWALKERS,
@@ -159,6 +169,7 @@ def main(segment: int = 0, nsteps: int = 2000, burn: int = 500) -> None:
             burn=burn,
             nwalkers=NWALKERS,
             ntemps=NTEMPS,
+            n_threads=N_THREADS,
             time_seconds=t_run,
             n_calls=n_calls[0],
             ms_per_call=1e3 * t_run / n_calls[0],

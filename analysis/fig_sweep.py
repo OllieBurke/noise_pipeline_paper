@@ -67,25 +67,27 @@ def main() -> None:
             xi + off,
             z["x_single"] - x0,
             "o",
-            ms=3.5,
+            ms=4.5,
             color=f"C{k}",
             label=f"segment {s}: single start",
         )
         ax.plot(
-            xi + off, z["x_zoom20"] - x0, "x", ms=5, mew=1.2, color=f"C{k}", alpha=0.7
+            xi + off, z["x_zoom20"] - x0, "x", ms=6, mew=1.4, color=f"C{k}", alpha=0.7
         )
-    ax.plot([], [], "kx", ms=5, mew=1.2, label="zoom, $\\pm10$ dex (crosses)")
+    ax.plot([], [], "kx", ms=6, mew=1.4, label="zoom, $\\pm10$ in $\\log_{10}$ (crosses)")
     ax.axhline(0, color="k", lw=0.8)
     ax.axvline(S0.n_free_tma - 0.5, color="0.6", lw=0.8, ls=":")
     ax.set_xticks(xi)
     ax.set_xticklabels(
         [n.replace("tma_", "tm$_{").replace("oms_", "oms$_{") + "}$" for n in names],
-        fontsize=8,
+        fontsize=12,
     )
-    ax.set_ylabel("fit − injected [dex]")
+    ax.tick_params(axis="y", labelsize=12)
+    ax.set_xlabel("knot", fontsize=13)
+    ax.set_ylabel("fit − injected [$\\log_{10}$]", fontsize=13)
     ax.set_ylim(-1.6, 1.6)
-    ax.legend(fontsize=7, ncol=3, loc="lower left")
-    ax.set_title("recovered knots on the four segments", fontsize=9)
+    ax.legend(fontsize=11, ncol=3, loc="lower left")
+    ax.set_title("recovered knots on the four segments", fontsize=14)
 
     # (b) first zero of X against c/(4 L̄)
     ax = fig.add_subplot(gs[1, 0])
@@ -124,7 +126,7 @@ def main() -> None:
     w = 0.25
     ax.bar(np.array(SEGMENTS) - w, t_setup, w, color="0.6", label="set-up")
     ax.bar(np.array(SEGMENTS), t_single, w, color="C0", label="single start")
-    ax.bar(np.array(SEGMENTS) + w, t_zoom, w, color="C3", label="zoom, $\\pm10$ dex")
+    ax.bar(np.array(SEGMENTS) + w, t_zoom, w, color="C3", label="zoom, $\\pm10$ in $\\log_{10}$")
     ax.set_yscale("log")
     ax.set_xticks(SEGMENTS)
     ax.set_xlabel("segment")
@@ -187,6 +189,27 @@ def main() -> None:
                 ).max()
             )
             for s in SEGMENTS
+        ],
+        # every knot but the two test-mass knots above 10 mHz, which are
+        # bounded from above only (their index: 7, 8)
+        max_abs_zoom_minus_inj_below_10mHz=[
+            float(np.abs(np.delete(runs[s]["npz"]["x_zoom20"] - x0, [7, 8])).max())
+            for s in SEGMENTS
+        ],
+        max_abs_zoom_minus_inj=[
+            float(np.abs(runs[s]["npz"]["x_zoom20"] - x0).max()) for s in SEGMENTS
+        ],
+        # departures in units of the Laplace width at the zoom maximum
+        max_zoom_pull=[
+            float(
+                np.abs(
+                    (runs[s]["npz"]["x_zoom20"] - x0) / runs[s]["npz"]["sigma_laplace"]
+                ).max()
+            )
+            for s in SEGMENTS
+        ],
+        laplace_positive_definite=[
+            bool(runs[s]["js"]["laplace"]["positive_definite"]) for s in SEGMENTS
         ],
     )
     save_json(OUT / "sweep.json", summary)

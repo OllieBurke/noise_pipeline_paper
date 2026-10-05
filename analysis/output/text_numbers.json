@@ -1,0 +1,181 @@
+{
+  "injected_residual": [
+    {
+      "segment": 0,
+      "whole": 2.995369514139387,
+      "lowest_decade": 2.9896061402368845,
+      "se_lowest": 0.07426106572325057
+    },
+    {
+      "segment": 1,
+      "whole": 3.0038626243903823,
+      "lowest_decade": 2.897265105188103,
+      "se_lowest": 0.07426106572325057
+    },
+    {
+      "segment": 2,
+      "whole": 3.00263211514487,
+      "lowest_decade": 2.9267158668037156,
+      "se_lowest": 0.07426106572325057
+    },
+    {
+      "segment": 3,
+      "whole": 3.012457191251446,
+      "lowest_decade": 3.0022091012604895,
+      "se_lowest": 0.07426106572325057
+    }
+  ],
+  "frozen_geometry": {
+    "zeros_mHz": [
+      30.00661375661376,
+      60.01322751322752,
+      90.01984126984128
+    ],
+    "q_frozen": [
+      7.123292405755399,
+      2.6668410250407035,
+      3.247197402170635
+    ],
+    "q_averaged": [
+      3.329555430717519,
+      2.663588865734256,
+      3.2096034858473397
+    ],
+    "dlogL": -169.10974862799048
+  },
+  "exact_convolution": {
+    "ms": 17.6507704964024,
+    "dlogL_patches_minus_exact": -0.000688944011926651,
+    "window_info": {
+      "method": "patches",
+      "n_samples": 120960,
+      "delta_t": 5.0,
+      "i_lo": 61,
+      "i_hi": 60480,
+      "half_width": 387,
+      "n_grid": 60481,
+      "n_fft": 120960,
+      "kernel_sum": 0.9687419911540662,
+      "kernel_0": 0.9506092820589861,
+      "patch_tol": 1e-05,
+      "patches": [
+        [
+          61,
+          364
+        ],
+        [
+          365,
+          1590
+        ],
+        [
+          1591,
+          3466
+        ],
+        [
+          17480,
+          18912
+        ],
+        [
+          34902,
+          37811
+        ],
+        [
+          53731,
+          55236
+        ],
+        [
+          60263,
+          60480
+        ]
+      ],
+      "patch_bins": 9473,
+      "self_check": {
+        "max_rel_dev": 2.8002649074552306e-06,
+        "argmax_freq": 0.057706679894179894
+      }
+    }
+  },
+  "residual_autocorrelation": {
+    "1": 0.00657599442794992,
+    "2": -0.0009722030654823166,
+    "10": -0.0008440666111915803
+  },
+  "zeros": [
+    {
+      "f_instrument_mHz": 30.00661375661376,
+      "data_minimum_minus_instrument_uHz": 0.0,
+      "fill_data_over_instrument": 1.435412545569443,
+      "xy_sign_change_data_minus_instrument_mHz": 0.0
+    },
+    {
+      "f_instrument_mHz": 60.01322751322752,
+      "data_minimum_minus_instrument_uHz": -735.780423280423,
+      "fill_data_over_instrument": 6584581.990244661,
+      "xy_sign_change_data_minus_instrument_mHz": -1.0912698412698443
+    },
+    {
+      "f_instrument_mHz": 90.01984126984128,
+      "data_minimum_minus_instrument_uHz": -591.9312169312268,
+      "fill_data_over_instrument": 10691.470422250906,
+      "xy_sign_change_data_minus_instrument_mHz": -2.457010582010588
+    }
+  ],
+  "posterior_bands": {
+    "auto_above_10mHz_min": 0.011060432428500766,
+    "auto_above_10mHz_max": 0.026684419243323113,
+    "auto_above_10mHz_median": 0.015399842326404272,
+    "auto_at_zeros": [
+      [
+        0.016388593791770874,
+        0.016397214723874825,
+        0.016394785447967342
+      ],
+      [
+        0.012449532713992916,
+        0.012626938306277749,
+        0.012471714519289143
+      ],
+      [
+        0.021258741026994998,
+        0.020631442332221982,
+        0.021209971567065368
+      ]
+    ],
+    "auto_at_3mHz": [
+      0.0694614381011463,
+      0.06946196556863542,
+      0.06946150027776925
+    ],
+    "auto_at_1mHz": [
+      0.10612709917451935,
+      0.10612721611826768,
+      0.10612711295962081
+    ],
+    "auto_at_0p3mHz": [
+      0.20894179593146694,
+      0.20894180412005278,
+      0.2089417968967511
+    ],
+    "auto_at_band_edge": [
+      0.3694986696148023,
+      0.3694986701411205,
+      0.3694986696767671
+    ],
+    "cross_above_10mHz_median": [
+      0.026762656471111514,
+      0.02676258900862695,
+      0.026767629934049506
+    ],
+    "cross_at_1mHz": [
+      0.10615556852929238,
+      0.10615556852795104,
+      0.10615556853926487
+    ]
+  },
+  "cross_evaluation": {
+    "zoom maximum of beta=5 on beta=31 data, logL minus injected": -770.0195712633431,
+    "zoom maximum of beta=31 on beta=31 data, logL minus injected": 3.9888940881937742,
+    "zoom maximum of beta=5 on beta=5 data, logL minus injected": 4.519537044689059,
+    "zoom maximum of beta=31 on beta=5 data, logL minus injected": 3.3047892563045025
+  }
+}
