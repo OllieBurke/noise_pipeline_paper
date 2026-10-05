@@ -1,7 +1,7 @@
 {
   "segment": 0,
   "n_rep": 50,
-  "setup_seconds": 41.187952166990726,
+  "setup_seconds": 41.18630195900914,
   "window_info": {
     "method": "patches",
     "n_samples": 120960,
@@ -50,11 +50,11 @@
       "argmax_freq": 0.057706679894179894
     }
   },
-  "ms_instrument": 0.8567705008317716,
-  "ms_taper": 2.8000625025015324,
-  "ms_full": 2.960645993880462,
-  "ms_full_data_in_call": 3.971728998294566,
-  "ms_gradient": 9.46889549959451,
-  "ms_numpy": 23.094312491593882,
-  "s_hessian": 0.32366958299826365
+  "ms_instrument": 0.861749991599936,
+  "ms_taper": 2.7207914972677827,
+  "ms_full": 2.8519585030153394,
+  "ms_full_data_in_call": 3.922832998796366,
+  "ms_gradient": 9.243416505341884,
+  "ms_numpy": 23.757770999509376,
+  "s_hessian": 0.32624091701291036
 }
