@@ -216,7 +216,7 @@ What can be said of the global-fit pipelines above is that the noise process was
 
 % Several strategies for the LISA noise have been proposed, and they divide naturally into modelled and unmodelled approaches. \textsc{Erebor}~\cite{Katz:2024oqg} takes the modelled route: the noise is the sum of the analytic test-mass acceleration and optical metrology system (OMS) contributions, whose two amplitudes are fitted. \textsc{GLASS}~\cite{Littenberg:2023xpl} takes the unmodelled one, adapting the trans-dimensional \textsc{BayesLine} algorithm~\cite{Littenberg:2014oda} of the LVK collaboration and replacing its cubic spline by an Akima spline~\cite{akima1970new}, each knot carrying a frequency and a PSD level. Between the two sits the semi-modelled construction of Ref.~\cite{Aimen:2025zxn}, which corrects the analytic expectation by a penalised spline through a geometric mean.
 
-In this work we introduce two pipeline codes. The first code \JB{same comment as above}\OB{Not sure I understand.}\texttt{MojitoProcessor}~\cite{Burke_MojitoProcessor_2026} accepts instrumental noise generated via \texttt{lisainstrument}~\cite{bayle2023lisainstrument} and converted to TDI variables via \texttt{pytdi}~\cite{Staab2022PyTDI} and conditions the data using filtering/downsampling/segmentation and windowing techniques. The second code, \texttt{lisa-noise}~\cite{lisa_noise_2026}, is a full end-to-end pipeline that receives the conditioned segments and estimates the underlying noise spectra, exploiting the known geometry of the instrument, while incorporating our post-processing techniques when estimating the multivariate (over $\{X,Y,Z\})$ noise covariance matrix. Our analysis accounts for the variations in the arm-lengths over time by invoking local stationarity over short data segments. We take advantage of the known geometry of the instrument, allowing us to average the known numerical TDI transfer functions over a select number of the light travel times between varying arms of the constellation over the segment period. This choice follows Ref.~\cite{Baghi:2023qnq}, which estimates the noise at the single-link level but with more of a focus on the stochastic GW background. We relax only the spectral shapes of the fundamental secondary noises and these are the quantities we estimate. 
+In this work we introduce two pipeline codes. The first code \texttt{MojitoProcessor}~\cite{Burke_MojitoProcessor_2026} accepts instrumental noise generated via \texttt{lisainstrument}~\cite{bayle2023lisainstrument} and converted to TDI variables via \texttt{pytdi}~\cite{Staab2022PyTDI} and conditions the data using filtering/downsampling/segmentation and windowing techniques. The second code, \texttt{lisa-noise}~\cite{lisa_noise_2026}, is a full end-to-end pipeline that receives the conditioned segments and estimates the underlying noise spectra, exploiting the known geometry of the instrument, while incorporating our post-processing techniques when estimating the multivariate (over $\{X,Y,Z\})$ noise covariance matrix. Our analysis accounts for the variations in the arm-lengths over time by invoking local stationarity over short data segments. We take advantage of the known geometry of the instrument, allowing us to average the known numerical TDI transfer functions over a select number of the light travel times between varying arms of the constellation over the segment period. This choice follows Ref.~\cite{Baghi:2023qnq}, which estimates the noise at the single-link level but with more of a focus on the stochastic GW background. We relax only the spectral shapes of the fundamental secondary noises and these are the quantities we estimate. 
 % Our pipeline is built to run on the post-processed Level-1 (L1) data products as they will be delivered, with realistic LISA-based orbits and time-varying arm lengths, and is implemented in the open-source package \texttt{lisa-noise}~\cite{lisa_noise_2026}. There are three ingredients that separate our methodologies from current global fit architectures. The noise model is the full $3\times 3$ cross-spectral matrix of the $X$, $Y$, $Z$ channels for unequal arms, built with \textsc{segwo}~\cite{Hartwig_segwo}. Although our current pipelines are only written assuming equal noise levels across all spacecrafts, it would be easy to incorporate asymmetric noises across all crafts into our analysis. From the same delay polynomials that define the TDI variables, the correlations between channels and the zeros of the transfer are modelled rather than avoided. The taper applied to each segment is modelled through its convolution with the covariance, following Ref.~\cite{burke2026mindsecondgapimpact}. This is what accounts for the leakage of a finite, tapered record: without it the power leaked into the zeros of the transfer is unmodelled, and once the record has gaps the leakage is not confined to the zeros. The same principle is applied to the rest of the conditioning: the response of the zero-phase filters and the power that the anti-aliasing decimation folds into the band are carried into the covariance as well. 
 The likelihood is written to be differentiated automatically, using \texttt{JAX}, so that a maximum-likelihood estimate (MLE) with a Fisher-based approximation to the error bars costs seconds to minutes per segment, with a full Markov-chain Monte Carlo (MCMC) run, ten minutes on a laptop, kept as the benchmark. 
 
@@ -226,7 +226,8 @@ The remainder of the manuscript is organised as follows. Section~\ref{sec:conven
 
 \subsection{Conventions}\label{sec:conventions}
 
-We analyse a continuous record $x(t)$ through $N$ samples $x_i = x(t_0 + i\Delta t)$, $i = 0,\dots,N-1$, taken at a cadence $\Delta t$ over an observation time $T = N\Delta t$. m denotes sampled arrays, a tilde a frequency-domain quantity and a hat a maximum-likelihood estimate. Because this paper documents an implementation, we adopt the unnormalised discrete Fourier transform (DFT) convention of the \texttt{numpy} real FFT that the code uses,
+We analyse a continuous record $x(t)$ through $N$ samples $x_i = x(t_0 + i\Delta t)$, $i = 0,\dots,N-1$, taken at a cadence $\Delta t$ over an observation time $T = N\Delta t$. \JB{m? i cant see this used anywhere else? }
+m denotes sampled arrays, a tilde a frequency-domain quantity and a hat a maximum-likelihood estimate. Because this paper documents an implementation, we adopt the unnormalised discrete Fourier transform (DFT) convention of the \texttt{numpy} real FFT that the code uses,
 \begin{equation}\label{eq:DFT}
     \tilde{x}_j = \sum_{i=0}^{N-1} x_i\, e^{-2\pi i\, ij/N}\,, \qquad j = 0,\dots,N/2\,,
 \end{equation}
@@ -257,6 +258,7 @@ The TDI variables are constructed using the six intermediate measurements $\eta_
 
 % one per link, through applying time delays and taking differences so that the laser frequency noise cancels~\cite{Armstrong_1999,Tinto:2003vj,tinto2014time}.
 
+\JB{Isdnt the following equations just more or less from the \cite{Bayle_2023} paper?}
 Each optical bench carries three interferometers: the inter-spacecraft interferometer $\mathrm{isi}_{ij}$, the test-mass interferometer $\mathrm{tmi}_{ij}$, and the reference interferometer $\mathrm{rfi}_{ij}$. The jitter of the spacecraft is removed by the intermediary variables
 \begin{equation}\label{eq:xi}
     \xi_{ij} = \mathrm{isi}_{ij} + \tfrac{1}{2}\big(\mathrm{rfi}_{ij} - \mathrm{tmi}_{ij}\big) + \tfrac{1}{2}\,\dot{\delay}_{ij}\big(\mathrm{rfi}_{ji} - \mathrm{tmi}_{ji}\big)\,,
@@ -284,6 +286,7 @@ the measurement of one arm between its two test masses, the distant one entering
 \begin{equation}\label{eq:unit_conversion}
     \Stm^{\rm ff}(f) = \frac{\Stm(f)}{(2\pi f c)^2}\,, \qquad \Soms^{\rm ff}(f) = \Soms(f)\,\Big(\frac{2\pi f}{c}\Big)^{2}\,
 \end{equation}
+\JB{What does ff mean here?}
 % the first because an acceleration is two time derivatives away from a displacement, the second because a displacement is one time derivative away from a Doppler shift. Notice that no factor of $\nu_0$ appears: the conversion is between physical displacement and fractional frequency, and $\nu_0$ has already been removed from the data.
 
 The covariance of the link vector, $\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big] = (N/2\Delta t)\,\bSigma_{\eta}$ in the convention of Eq.~\eqref{eq:csd_convention}, follows from Eq.~\eqref{eq:eta_secondary}. In the frequency domain a delay becomes the phase $z_{ij} = e^{-2\pi i f d_{ij}}$ (the Doppler factor $1 - \dot{d}_{ij}$ differs from unity by parts in $10^{8}$ and is dropped), so that a link and its opposite read
@@ -291,7 +294,7 @@ The covariance of the link vector, $\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\til
     \tilde{\eta}_{ij} &= \tilde{\epsilon}_{ij} - \tilde{\delta}_{ij} - z_{ij}\,\tilde{\delta}_{ji}\,,\\
     \tilde{\eta}_{ji} &= \tilde{\epsilon}_{ji} - \tilde{\delta}_{ji} - z_{ji}\,\tilde{\delta}_{ij}\,.
 \end{align*}
-The six readout noises and the six test-mass noises are zero-mean and independent, so in any product of two links only the terms that pair a noise with itself survive. For a link with itself there are three,
+The six readout noises and the six test-mass noises are zero-mean and independent, so in any product of two links only the terms that pair a noise with itself survive \JB{Is that correct? i think its true for the expectation but not any product right?}. For a link with itself there are three,
 \begin{align*}
     \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] &= \mathbb{E}|\tilde{\epsilon}_{ij}|^{2} + \mathbb{E}|\tilde{\delta}_{ij}|^{2} + |z_{ij}|^{2}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
     &= \frac{N}{2\Delta t}\,\big(\Soms^{\rm ff} + 2\,\Stm^{\rm ff}\big)\,,
@@ -301,7 +304,7 @@ one readout and the two test masses of the arm. For a link with its opposite the
     \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] &= z_{ji}^{*}\,\mathbb{E}|\tilde{\delta}_{ij}|^{2} + z_{ij}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
     &= \frac{N}{2\Delta t}\,\Stm^{\rm ff}\,\big(z_{ji}^{*} + z_{ij}\big)\,,
 \end{align*}
-the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, and the second from the distant one, which $\eta_{ij}$ sees delayed by $d_{ij}$. No other pair of links shares a noise. Hence~\cite{Hartwig_segwo}
+the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, and the second from the distant one, which $\eta_{ij}$ sees delayed by $d_{ij}$. No other pair of links shares a noise. Hence~\cite{Hartwig_segwo} \JB{should there be a \(N/2\Delta t\) here?}
 \begin{subequations}\label{eq:link_cov}
 \begin{align}
     \big[\bSigma_{\eta}\big]_{ij,\,ij} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] = 2\,\Stm^{\rm ff} + \Soms^{\rm ff}\,,\\
@@ -311,20 +314,21 @@ the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, 
 \end{subequations}
 with all other entries zero. Our analysis makes the modelling choice to estimate the spectra at the single-link level, $S_{\rm tm}$ and $S_{\rm oms}$, as in Ref.~\cite{Baghi:2023qnq}. The alternative is to estimate the spectral matrix of $X$, $Y$, $Z$ directly~\cite{Vajpeyi:2026pzh,Liu:2026ydn}. The single-link route needs few parameters and takes the zeros of the transfer and the correlations between channels from the geometry; the direct route is robust to noise sources that the instrument model does not contain.
 
-The data we choose to analyse is not at the single-link level, but instead at the level of TDI data streams. We therefore need to convert the single-link variables $\eta_{ij}$ into TDI data streams. With the chained delay $\dot{\delay}_{ijk\cdots} = \dot{\delay}_{ij}\dot{\delay}_{jk}\cdots$, the (factorised~\cite{staab2025optimal}) second-generation Michelson variable built around spacecraft (S/C) 1 is
+The data we choose to analyse is not at the single-link level, but instead at the level of TDI data streams. We therefore need to convert the single-link variables $\eta_{ij}$ into TDI data streams. With the chained delay $\dot{\delay}_{ijk\cdots} = \dot{\delay}_{ij}\dot{\delay}_{jk}\cdots$, the (factorised~\cite{staab2025optimal}) second-generation Michelson variable built around spacecraft (S/C) 1 is \JB{Do we need to repeat the TDI variable here if we refer to it in the other already?}
 \begin{align}\label{eq:X2}
     X_2 &= \big(1 - \dot{\delay}_{131} - \dot{\delay}_{13121} + \dot{\delay}_{1213131}\big)\big(\eta_{12} + \dot{\delay}_{12}\,\eta_{21}\big) \nonumber\\
     &\quad - \big(1 - \dot{\delay}_{121} - \dot{\delay}_{12131} + \dot{\delay}_{1312121}\big)\big(\eta_{13} + \dot{\delay}_{13}\,\eta_{31}\big)\,,
 \end{align}
 with $Y_2$ and $Z_2$ following by cyclic permutation of the spacecraft indices. Equation~\eqref{eq:X2} is a polynomial in the delay operators acting on the intermediate variables $\eta_{ij}$. With each delay operator replaced by its phase, Eq.~\eqref{eq:X2} and its permutations collapse to a linear map from the six links to the three data channels of interest,
+\JB{Could this section before up to this just be something like. "We analyse the TDI data streams rather than single link variables, these are defined in \cite{....} bu can also be written in matrix form in the frequency domain [segwo]," or something like that? }
 \begin{equation}\label{eq:mixing_def}
     \tilde{\bd}(f) = \bM(f;\{d_{ij}\})\,\tilde{\boldsymbol{\eta}}(f)\,, \qquad \bM \in \mathbb{C}^{3\times 6}\,.
 \end{equation}
-Following \textsc{segwo}~\cite{Hartwig_segwo}, we call $\bM$ the mixing matrix. It depends on the frequency $f$ and on the six light travel times $d_{ij}$ only. We write out \eqref{eq:mixing_def} explicitly since we believe it is instructive. Following \textsc{segwo}, the $\eta$ variable ordering is
+Following \textsc{segwo}~\cite{Hartwig_segwo}, we call $\bM$ the mixing matrix. It depends on the frequency $f$ and on the six light travel times $d_{ij}$ only. We write out \eqref{eq:mixing_def} explicitly since we believe it is instructive. Following \textsc{segwo}, the $\eta$ variable ordering is \JB{do we need all the following sections? I think lots of this and the eta definitions in earlier sections is described in \cite{Hartwig:2023pft} }
 \begin{equation}\label{eq:eta_vector}
     \tilde{\boldsymbol{\eta}} = \big(\tilde{\eta}_{12},\, \tilde{\eta}_{23},\, \tilde{\eta}_{31},\, \tilde{\eta}_{13},\, \tilde{\eta}_{32},\, \tilde{\eta}_{21}\big)^{\rm T}\,,
 \end{equation}
-and the components of the mixing matrix $\bM$ is 
+and the components of the mixing matrix $\bM$ is \JB{are}
 \begin{equation}\label{eq:mixing_explicit}
     \bM = \operatorname{diag}\big(1 - r_{1}r_{3},\; 1 - r_{1}r_{2},\; 1 - r_{2}r_{3}\big)\,\boldsymbol{N}\,,
 \end{equation}
@@ -350,10 +354,11 @@ The data are the TDI channels, $\tilde{\bd} = \bM\tilde{\boldsymbol{\eta}}$ [Eq.
     \mathbb{E}\big[\tilde{\bd}\tilde{\bd}^{\dagger}\big] = \bM\,\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big]\,\bM^{\dagger} = \frac{N}{2\Delta t}\,\bM\bSigma_{\eta}\bM^{\dagger}\,,
 \end{equation*}
 and comparison with Eq.~\eqref{eq:csd_convention} gives the covariance of the TDI channels as the instrument delivers them, before any conditioning, which we call the instrument covariance and write $\bSigma_{\rm inst} = \bM\bSigma_{\eta}\bM^{\dagger}$. To separate the two spectra, write Eq.~\eqref{eq:link_cov} as
+\JB{Why do these equations not have numbers to refer to?}
 \begin{equation*}
     \bSigma_{\eta} = \Soms^{\rm ff}\,\bI_{6} + \Stm^{\rm ff}\,\big(2\,\bI_{6} + \boldsymbol{\Phi}\big)\,,
 \end{equation*}
-with $\bI_{6}$ the $6\times 6$ identity and $\boldsymbol{\Phi}$ the matrix whose only non-zero entries are $\Phi_{ij,\,ji} = \varphi_{ij}$, one for each ordered pair of opposite links; it is Hermitian because $\varphi_{ji} = \varphi_{ij}^{*}$. Then
+with $\bI_{6}$ \JB{Never seen \(\bI_6\) before why not just \(I\) for identity?} the $6\times 6$ identity and $\boldsymbol{\Phi}$ the matrix whose only non-zero entries are $\Phi_{ij,\,ji} = \varphi_{ij}$, one for each ordered pair of opposite links; it is Hermitian because $\varphi_{ji} = \varphi_{ij}^{*}$. Then
 \begin{equation*}
     \bM\bSigma_{\eta}\bM^{\dagger} = \Soms^{\rm ff}\,\bM\bM^{\dagger} + \Stm^{\rm ff}\,\big(2\,\bM\bM^{\dagger} + \bM\boldsymbol{\Phi}\bM^{\dagger}\big)\,.
 \end{equation*}
@@ -362,11 +367,12 @@ The last term has six contributions, two for each arm. With $\bM_{:,ij}$ the col
     \bM\boldsymbol{\Phi}\bM^{\dagger} = \sum_{(ij,\,ji)} \Big(&\varphi_{ij}\,\bM_{:,ij}\,\bM_{:,ji}^{\dagger}\\
     &+ \varphi_{ij}^{*}\,\bM_{:,ji}\,\bM_{:,ij}^{\dagger}\Big)\,,
 \end{align*}
+\JB{Whats inst here? should this be defined?}
 the sum running over the three opposite-link pairs $(12,21)$, $(23,32)$, $(31,13)$, and the second term being the Hermitian conjugate (h.c.) of the first. Collecting terms by spectrum gives
 \begin{empheq}[box=\fbox]{equation}\label{eq:kernel_factorisation}
     \bSigma_{\rm inst}(f) = \Stm^{\rm ff}(f)\,\bK_{\rm tm}(f) + \Soms^{\rm ff}(f)\,\bK_{\rm oms}(f)\,,
 \end{empheq}
-with the two frozen TDI transfer functions $\bK_{\rm tm}$ and $\bK_{\rm oms}$, functions of frequency and of the light travel times,
+with the two frozen \JB{do wee need to say frozen?} TDI transfer functions $\bK_{\rm tm}$ and $\bK_{\rm oms}$, functions of frequency and \JB{remove "of the"?} of the light travel times,
 \begin{subequations}\label{eq:kernels}
 \begin{align}
     \bK_{\rm oms} &= \bM\bM^{\dagger}\,,\\
@@ -380,17 +386,17 @@ One of our main (and significant) assumptions is that the geometry of the instru
 
 \subsection{Local stationarity and the likelihood}\label{subsec:likelihood}
 
-The mixing matrix of Eq.~\eqref{eq:mixing_def} depends on the light travel times, and these change with time. Over a year the LISA arms breathe by one to two percent~\cite{Bayle_lisaorbits}, so the kernels of Eq.~\eqref{eq:kernels} are time-dependent and the noise process $n^{(\mathcal{I})}(t)$ is not stationary. As described in Sec.~\ref{subsec:conditioning}, we therefore cut the data into segments of duration $T_{\rm seg}$, and assume the noise to be \emph{locally stationary} within each. We build the kernels from the LTTs of that segment. Nothing is assumed about the spectra $\Stm$ and $\Soms$ changing from segment to segment; each segment is fitted independently. 
+The mixing matrix of Eq.~\eqref{eq:mixing_def} depends on the light travel times, and these change with time \JB{You just said this twice in the last section, either remove from past section or remove here}. Over a year the LISA arms breathe by one to two percent~\cite{Bayle_lisaorbits}, so the kernels of Eq.~\eqref{eq:kernels} are time-dependent and the noise process $n^{(\mathcal{I})}(t)$ is not stationary. As described in Sec.~\ref{subsec:conditioning}, we therefore cut the data into segments of duration $T_{\rm seg}$, and assume the noise to be \emph{locally stationary} within each \JB{Will this need to change when we mention the splitting into 8 and averaging later? either its approximately stationary or its not?}. We build the kernels from the LTTs of that segment. Nothing is assumed about the spectra $\Stm$ and $\Soms$ changing from segment to segment; each segment is fitted independently. 
 
-Our analysis is conducted in the frequency domain. Within a segment the Fourier components of a stationary Gaussian process are, in the Whittle approximation~\cite{whittle:1957}, which neglects the correlations between bins that a finite record induces, independent across frequency, so the covariance of the stacked data vector $(\tilde{\bd}_0, \tilde{\bd}_1, \dots)$ is block diagonal with $3\times 3$ blocks $\propto \bSigma(f_j)$. As Appendix~\ref{app:fast_inv_det} shows, a suitable re-ordering of the TDI data streams results in a covariance that is the direct sum $\bigoplus_j (N/2\Delta t)\,\bSigma(f_j)$. This is essential for efficiency of our log-likelihood computations, allowing for vectorised matrix operations.  
+Our analysis is conducted in the frequency domain. Within a segment the Fourier components of a stationary Gaussian process are independent across frequency, so the covariance of the stacked data vector $(\tilde{\bd}_0, \tilde{\bd}_1, \dots)$ is block diagonal with $3\times 3$ blocks $\propto \bSigma(f_j)$. As Appendix~\ref{app:fast_inv_det} shows, a suitable re-ordering of the TDI data streams results in a covariance that is the direct sum \JB{These bloody maths symbols, whats big o plus?}$\bigoplus_j (N/2\Delta t)\,\bSigma(f_j)$. This is essential for efficiency of our log-likelihood computations, allowing for vectorised matrix operations.  
 
 The log-likelihood of the noise parameters is the Whittle-based likelihood~\cite{whittle:1957,Finn:1992wt}
 \begin{empheq}[box=\fbox]{equation}\label{eq:whittle}
     \ln\mathcal{L}(\blambda) = -\sum_{j \in \mathcal{S}} \Big[\ln\det\bSigma_j + \tfrac{2\Delta t}{N}\, \tilde{\bd}_j^{\dagger}\bSigma_j^{-1}\tilde{\bd}_j\Big] + {\rm const}\,,
 \end{empheq}
-with $\bSigma_j(\blambda) \equiv \bSigma(f_j;\blambda)$ the covariance of whatever data enter the likelihood, $\bSigma_{\rm inst}$ for the TDI channels of Sec.~\ref{subsec:mixing} and the covariance of the conditioned record, Eq.~\eqref{eq:data_model_cov}, once the data have been post-processed (Sec.~\ref{subsec:window}), the constant independent of $\blambda$, and the sum running over the set $\mathcal{S}$ of retained bins -- those with $f_j$ inside the analysis band $[10^{-4}, 10^{-1}]\Hz$. The upper edge of that band is the Nyquist frequency of the decimated record, so the last of the $N_f = 60\,420$ bins is real rather than complex and would follow a Gamma law of shape $3/2$ rather than $3$; we carry it with the others, and its weight of one part in $6\times10^{4}$ is immaterial to every statistic below. Differences of log-likelihood are quoted throughout in units of $\ln\mathcal{L}$, that is in nats.  
+\JB{is \(\lambda\) defined here anywhere?}with $\bSigma_j(\blambda) \equiv \bSigma(f_j;\blambda)$ the covariance of whatever data enter the likelihood, $\bSigma_{\rm inst}$ for the TDI channels of Sec.~\ref{subsec:mixing} and the covariance of the conditioned record, Eq.~\eqref{eq:data_model_cov}, once the data have been post-processed (Sec.~\ref{subsec:window}), and the sum running over the set $\mathcal{S}$ of retained bins -- those with $f_j$ inside the analysis band $[10^{-4}, 10^{-1}]\Hz$ \JB{This is a really long sentence and very hard parse, maybe split up}. Differences of log-likelihood are quoted throughout in units of $\ln\mathcal{L}$, that is in nats.  
 
-Here \eqref{eq:whittle} is written in the $X$, $Y$, $Z$ basis with the full $3\times 3$ matrix. Our inference scheme focuses on estimating $\{X,Y,Z\}$ and the corresponding cross spectral densities, accounting for the correlations between channels that the unequal arms induce. The same covariance can be rotated to the $\{A,E,T\}$ combinations, but for unequal arms, or unequal noise levels, these are only approximately orthogonal, and a likelihood that treated them as independent would mis-model the noise~\cite{Hartwig:2023pft,Vajpeyi:2026pzh}, so we do not use them. The cost of Eq.~\eqref{eq:whittle} is set by the $3\times 3$ inverse and determinant at every bin. Both are available in closed form through the adjugate, sharing the six cofactors between them, and are evaluated as vectorised expressions over the $N_f$ bins. We outline this procedure in Appendix~\ref{app:fast_inv_det}. 
+Here \JB{nitpicky: consitent Eq. or not for equations}\eqref{eq:whittle} is written in the $X$, $Y$, $Z$ basis with the full $3\times 3$ matrix. Our inference scheme focuses on estimating $\{X,Y,Z\}$ and the corresponding cross spectral densities, accounting for the correlations between channels that the unequal arms induce. The same covariance can be rotated to the $\{A,E,T\}$ combinations, but for unequal arms, or unequal noise levels, these are only approximately orthogonal, and a likelihood that treated them as independent would mis-model the noise~\cite{Hartwig:2023pft,Vajpeyi:2026pzh}, so we do not use them. The cost of Eq.~\eqref{eq:whittle} is set by the $3\times 3$ inverse and determinant at every bin. Both are available in closed form through the adjugate, sharing the six cofactors between them, and are evaluated as vectorised expressions over the $N_f$ bins. We outline this procedure in Appendix~\ref{app:fast_inv_det}. 
 
 \section{Simulated data}\label{subsec:simulation}
 
@@ -442,7 +448,7 @@ Frequency-domain inference on the time-domain TDI streams requires some care bef
 \begin{figure*}[t]
     \centering
     \includegraphics[width=\textwidth]{figures/paper/fig_pipeline_time.png}
-    \caption{The record before and after the conditioning. \emph{Left}: the L1 TDI streams of Table~\ref{tab:sim_params}, thirty days at \SI{4}{Hz} in the Doppler units of the L1 file, drawn as the envelope of every ten minutes of samples. What fills the band is noise above the analysis band, readout noise for the most part, which rises as $f^{2}$ up to the Nyquist frequency of the L1 rate and holds almost all of the variance of the record. \emph{Right}: the first two of the four segments after \texttt{MojitoProcessor}, in fractional-frequency units, band-passed, decimated to \SI{0.2}{Hz}, the first day discarded (shaded), cut at seven days and tapered. The taper shows only as the roll-off at the ends of each segment. Produced by \srclink{fig_pipeline.py}.}
+    \caption{The record before and after the conditioning. \emph{Left}: the L1 TDI streams of Table~\ref{tab:sim_params}, thirty days at \SI{4}{Hz} in the Doppler units of the L1 file, drawn as the envelope of every ten minutes of samples. What fills the band is noise above the analysis band, readout noise for the most part, which rises as $f^{2}$ up to the Nyquist frequency of the L1 rate and holds almost all of the variance of the record. \emph{Right}: the first two of the four segments after \texttt{MojitoProcessor}, in fractional-frequency units, band-passed, decimated to \SI{0.2}{Hz}, the first day discarded (shaded), cut at seven days and tapered. The taper shows only as the roll-off at the ends of each segment. Produced by \srclink{fig_pipeline.py}. \JB{I think this plot tells me next to nothing. a sentance saying noise is white, trimmed and split into segents covers pretty much all of this and saves most of a page right? at very least only show 1 channel.}}
     \label{fig:pipeline_time}
 \end{figure*}
 
