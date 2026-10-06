@@ -253,156 +253,65 @@ The LISA data stream of channels $\mathcal{I} \in \{X, Y, Z\}$ is modelled as
 \end{equation}
 with $h^{(\mathcal{I})}$ a GW contribution governed by source parameters $\btheta$ on top of an instrumental noise process $n^{\mathcal{I}}$ governed by $\blambda$. Our priority throughout this manuscript is to estimate the noise process $n$, so we set $h = 0$ and leave any form of signal analysis to future work.
 
-The TDI variables are constructed using the six intermediate measurements $\eta_{ij}$, each a specific combination of delayed interferometer measurements~\cite{Bayle:2019dfu}.
-
-% one per link, through applying time delays and taking differences so that the laser frequency noise cancels~\cite{Armstrong_1999,Tinto:2003vj,tinto2014time}.
-
-\JB{Isdnt the following equations just more or less from the \cite{Bayle_2023} paper?}
-
-Each optical bench carries three interferometers: the inter-spacecraft interferometer $\mathrm{isi}_{ij}$, the test-mass interferometer $\mathrm{tmi}_{ij}$, and the reference interferometer $\mathrm{rfi}_{ij}$. The jitter of the spacecraft is removed by the intermediary variables
-\begin{equation}\label{eq:xi}
-    \xi_{ij} = \mathrm{isi}_{ij} + \tfrac{1}{2}\big(\mathrm{rfi}_{ij} - \mathrm{tmi}_{ij}\big) + \tfrac{1}{2}\,\dot{\delay}_{ij}\big(\mathrm{rfi}_{ji} - \mathrm{tmi}_{ji}\big)\,,
-\end{equation}
-and the six lasers are reduced to three by 
-\begin{align}
-\eta_{12} &= \xi_{12} + \tfrac{1}{2}\dot{\delay}_{12}(\mathrm{rfi}_{21} - \mathrm{rfi}_{23}) \\
-\eta_{13} &= \xi_{13} + \tfrac{1}{2}(\mathrm{rfi}_{12} - \mathrm{rfi}_{13})
-\end{align}
-the other four $\eta$ variables following by cyclic permutation. Here $\dot{\delay}_{ij}$ is the Doppler delay operator along link $ij$~\cite{PhysRevD.104.023006},
-\begin{equation}
-\dot{\delay}_{ij}\, x(t) = (1 - \dot{d}_{ij})\,x\big(t - d_{ij}(t)\big)\,,
-\end{equation}
-which delays and Doppler-shifts a measurement in frequency units.
-
-Of the secondary noises, the optical metrology system (OMS) readout noise $\epsilon_{ij}$ enters through the inter-spacecraft interferometer, and the acceleration noise $\delta_{ij}$ of the test mass enters through the test-mass interferometer, with a factor of two because the beam is reflected off the test mass~\cite{2023PhRvD.108h2004Q}
-\begin{equation}\label{eq:ifo_secondary}
-    \mathrm{isi}_{ij} = \epsilon_{ij}\,, \qquad \mathrm{tmi}_{ij} = 2\,\delta_{ij}\,, \qquad \mathrm{rfi}_{ij} = 0\,.
-\end{equation}
-The factor $\tfrac{1}{2}$ of Eq.~\eqref{eq:xi} cancels that factor of two, the reference interferometers contribute nothing, and what remains on link $ij$ is
-\begin{equation}\label{eq:eta_secondary}
-    \eta_{ij} = \xi_{ij} = \epsilon_{ij} - \delta_{ij} - \dot{\delay}_{ij}\,\delta_{ji}\,,
-\end{equation}
-the measurement of one arm between its two test masses, the distant one entering delayed by the light travel time. We take the six $\epsilon_{ij}$ to be independent with a common PSD $\Soms(f)$ and the six $\delta_{ij}$ to be independent with a common PSD $\Stm(f)$. In a more realistic scenario, the OMS and TM spectral densities will be different per S/C and will all have to be estimated. This feature could easily be incorporated into \texttt{lisa-noise}, just with added computational expense. We write the two spectra $\Stm$ in $\mathrm{m^2\,s^{-4}\,Hz^{-1}}$ and $\Soms$ in $\mathrm{m^2\,Hz^{-1}}$, which enter the $\eta$ variables via
-\begin{equation}\label{eq:unit_conversion}
-    \Stm^{\rm ff}(f) = \frac{\Stm(f)}{(2\pi f c)^2}\,, \qquad \Soms^{\rm ff}(f) = \Soms(f)\,\Big(\frac{2\pi f}{c}\Big)^{2}\,
-\end{equation}
-in fractional frequency (ff) units. 
-% the first because an acceleration is two time derivatives away from a displacement, the second because a displacement is one time derivative away from a Doppler shift. Notice that no factor of $\nu_0$ appears: the conversion is between physical displacement and fractional frequency, and $\nu_0$ has already been removed from the data.
-
-The covariance of the link vector, $\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big] = (N/2\Delta t)\,\bSigma_{\eta}$ in the convention of Eq.~\eqref{eq:csd_convention}, follows from Eq.~\eqref{eq:eta_secondary}. In the frequency domain a delay becomes the phase $z_{ij} = e^{-2\pi i f d_{ij}}$ (the Doppler factor $1 - \dot{d}_{ij}$ differs from unity by parts in $10^{8}$ and is dropped), so that a link and its opposite read
-\begin{align*}
-    \tilde{\eta}_{ij} &= \tilde{\epsilon}_{ij} - \tilde{\delta}_{ij} - z_{ij}\,\tilde{\delta}_{ji}\,,\\
-    \tilde{\eta}_{ji} &= \tilde{\epsilon}_{ji} - \tilde{\delta}_{ji} - z_{ji}\,\tilde{\delta}_{ij}\,.
-\end{align*}
-The six readout noises and the six test-mass noises are zero-mean and independent. This means that the expectation of a link with itself gives 
-\begin{align*}
-    \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] &= \mathbb{E}|\tilde{\epsilon}_{ij}|^{2} + \mathbb{E}|\tilde{\delta}_{ij}|^{2} + |z_{ij}|^{2}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
-    &= \frac{N}{2\Delta t}\,\big(\Soms^{\rm ff} + 2\,\Stm^{\rm ff}\big)\,,
-\end{align*}
-one readout and the two test masses of the arm. For a link with its opposite the readouts differ and two terms survive,
-\begin{align*}
-    \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] &= z_{ji}^{*}\,\mathbb{E}|\tilde{\delta}_{ij}|^{2} + z_{ij}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
-    &= \frac{N}{2\Delta t}\,\Stm^{\rm ff}\,\big(z_{ji}^{*} + z_{ij}\big)\,,
-\end{align*}
-the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, and the second from the distant one, which $\eta_{ij}$ sees delayed by $d_{ij}$. No other pair of links shares a noise. Hence~\cite{Hartwig_segwo} 
+The TDI variables are constructed using the six intermediate measurements $\eta_{ij}$, each a specific combination of delayed interferometer measurements~\cite{Bayle:2019dfu}. In our analysis, we assume that the six readout noises and six test-mass noises are zero-mean and independent. We can write the covariance of single-link measurements as~\cite{Hartwig:2021mzw}
 \begin{subequations}\label{eq:link_cov}
 \begin{align}
     \big[\bSigma_{\eta}\big]_{ij,\,ij} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] = \frac{2\Delta t}{N}\left(2\,\Stm^{\rm ff} + \Soms^{\rm ff}\right)\,,\\
     \big[\bSigma_{\eta}\big]_{ij,\,ji} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] = \frac{2\Delta t}{N}\left(\Stm^{\rm ff}\,\varphi_{ij}(f)\right)\,,\\
-    \varphi_{ij}(f) &= e^{\,2\pi i f d_{ji}} + e^{-2\pi i f d_{ij}}\,,
+    \varphi_{ij}(f) &= e^{\,2\pi i f d_{ji}} + e^{-2\pi i f d_{ij}}\,.
 \end{align}
 \end{subequations}
-with all other entries zero. Our analysis makes the modelling choice to estimate the spectra at the single-link level, $S_{\rm tm}$ and $S_{\rm oms}$, as in Ref.~\cite{Baghi:2023qnq}. The alternative is to estimate the spectral matrix of $X$, $Y$, $Z$ directly~\cite{Vajpeyi:2026pzh,Liu:2026ydn}. The single-link route needs few parameters and takes the zeros of the transfer and the correlations between channels from the geometry.
-
-The data we choose to analyse is not at the single-link level, but instead at the level of TDI data streams. We therefore need to convert the single-link variables $\eta_{ij}$ into TDI data streams. 
-% With the chained delay $\dot{\delay}_{ijk\cdots} = \dot{\delay}_{ij}\dot{\delay}_{jk}\cdots$, the (factorised~\cite{staab2025optimal}) second-generation Michelson variable built around spacecraft (S/C) 1 is \JB{Do we need to repeat the TDI variable here if we refer to it in the other already?}
-% \begin{align}\label{eq:X2}
-%     X_2 &= \big(1 - \dot{\delay}_{131} - \dot{\delay}_{13121} + \dot{\delay}_{1213131}\big)\big(\eta_{12} + \dot{\delay}_{12}\,\eta_{21}\big) \nonumber\\
-%     &\quad - \big(1 - \dot{\delay}_{121} - \dot{\delay}_{12131} + \dot{\delay}_{1312121}\big)\big(\eta_{13} + \dot{\delay}_{13}\,\eta_{31}\big)\,,
-% \end{align}
-% with $Y_2$ and $Z_2$ following by cyclic permutation of the spacecraft indices. Equation~\eqref{eq:X2} is a polynomial in the delay operators acting on the intermediate variables $\eta_{ij}$. 
-% With each delay operator replaced by its phase, Eq.~\eqref{eq:X2} and its permutations 
-
-A simple linear transformation between the six link variables $\boldsymbol{\eta}$ variables and three TDI variables $\{X,Y,Z\}$ exists by representing chained delays in terms of polynomials. From ~\cite{Hartwig_segwo}, we can write
-
-% It can be shown that a simple linear transformation collapse to a linear map from the six links to the three data channels of interest,
-% \JB{Could this section before up to this just be something like. "We analyse the TDI data streams rather than single link variables, these are defined in \cite{....} bu can also be written in matrix form in the frequency domain [segwo]," or something like that? }
+Here we write the two spectra of interest $\Stm$ in $\mathrm{m^2\,s^{-4}\,Hz^{-1}}$ and $\Soms$ in $\mathrm{m^2\,Hz^{-1}}$, which enter the $\eta$ variables via
+\begin{equation}\label{eq:unit_conversion}
+    \Stm^{\rm ff}(f) = \frac{\Stm(f)}{(2\pi f c)^2}\,, \qquad \Soms^{\rm ff}(f) = \Soms(f)\,\Big(\frac{2\pi f}{c}\Big)^{2}\,
+\end{equation}
+in fractional frequency (ff) units. 
+Projecting the single link variables $\boldsymbol{\eta}$ to TDI variables requires the use of a mixing matrix $\bM$. This mixing matrix accounts for the complex exponential factors that appear due to transforming delayed time-series into the frequency domain. It is possible to construct the linear map 
 \begin{equation}\label{eq:mixing_def}
     \tilde{\bd}(f) = \bM(f;\{d_{ij}\})\,\tilde{\boldsymbol{\eta}}(f)\,, \qquad \bM \in \mathbb{C}^{3\times 6}\,.
 \end{equation}
-Following \textsc{segwo}~\cite{Hartwig_segwo}, we call $\bM$ the mixing matrix. It depends on the frequency $f$ and on the six light travel times $d_{ij}$ only. We write out \eqref{eq:mixing_def} explicitly since we believe it is instructive. Following \textsc{segwo}, the $\eta$ variable ordering is \JB{do we need all the following sections? I think lots of this and the eta definitions in earlier sections is described in \cite{Hartwig:2023pft} }
-\begin{equation}\label{eq:eta_vector}
-    \tilde{\boldsymbol{\eta}} = \big(\tilde{\eta}_{12},\, \tilde{\eta}_{23},\, \tilde{\eta}_{31},\, \tilde{\eta}_{13},\, \tilde{\eta}_{32},\, \tilde{\eta}_{21}\big)^{\rm T}\,,
+The mixing matrix depends on the frequency $f$ and on the six light travel times $d_{ij}$ only. We can write
+\begin{equation}
+    \bSigma_{\rm inst} = \mathbb{E}\big[\tilde{\bd}\tilde{\bd}^{\dagger}\big] = \frac{N}{2\Delta t}\,\bM\bSigma_{\eta}\bM^{\dagger}\,,
 \end{equation}
-and the components of the mixing matrix $\bM$ is \JB{are}
-\begin{equation}\label{eq:mixing_explicit}
-    \bM = \operatorname{diag}\big(1 - r_{1}r_{3},\; 1 - r_{1}r_{2},\; 1 - r_{2}r_{3}\big)\,\boldsymbol{N}\,,
-\end{equation}
-\begin{widetext}
-\begin{equation}\label{eq:mixing_N}
-    \boldsymbol{N} = \footnotesize
-    \begin{pmatrix}
-        1 - r_{3} & 0 & -z_{13}(1 - r_{1}) & -(1 - r_{1}) & 0 & z_{12}(1 - r_{3}) \\
-        -z_{21}(1 - r_{2}) & 1 - r_{1} & 0 & 0 & z_{23}(1 - r_{1}) & -(1 - r_{2}) \\
-        0 & -z_{32}(1 - r_{3}) & 1 - r_{2} & z_{31}(1 - r_{2}) & -(1 - r_{3}) & 0
-    \end{pmatrix},
-\end{equation}
-\end{widetext}
-with $r_{1} = z_{12}z_{21}$, $r_{2} = z_{23}z_{32}$, $r_{3} = z_{31}z_{13}$ dictating the \emph{zeros} of the TDI streams. Here the rows should be understood as $X$, $Y$, $Z$ and the columns following Eq.~\eqref{eq:eta_vector}. 
-
-Notice that the second generation prefactor $1 - r_{a}r_{b}$ vanishes where the round trip of both arms is a whole number of cycles, $f = k/(d_{12} + d_{21} + d_{13} + d_{31}) \simeq k/(4d)$, which is where the zeros of Sec.~\ref{subsec:mixing} sit. As we shall see, careful treatment of these zeros is essential for accurate noise inference of the LISA spectra. 
-% The link measurements enter Eq.~\eqref{eq:mixing_def} in fractional frequency units, $\Delta\nu/\nu_0$ for a laser frequency $\nu_0 = \SI{2.816e14}{Hz}$, the central frequency of the \SI{1064}{nm} Nd:YAG lasers.
-
-% In our analysis, we will neglect clock effects, backlink noise and noise due to tilt-to-length coupling. After TDI computations have been applied to the single-link measurements only two dominant noise sources remain -- the optical metrology system (OMS) readout noise and the test-mass (TM) acceleration noise. Residual laser-cancellation noises are neglected and will be a focus of future work. 
-
-The data are the TDI channels, $\tilde{\bd} = \bM\tilde{\boldsymbol{\eta}}$ [Eq.~\eqref{eq:mixing_def}], and $\bM$ is deterministic, so their covariance is that of the links projected through the mixing matrix,
-\begin{equation*}
-    \mathbb{E}\big[\tilde{\bd}\tilde{\bd}^{\dagger}\big] = \bM\,\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big]\,\bM^{\dagger} = \frac{N}{2\Delta t}\,\bM\bSigma_{\eta}\bM^{\dagger}\,,
-\end{equation*}
-and comparison with Eq.~\eqref{eq:csd_convention} gives the covariance of the TDI channels as the instrument delivers them, before any conditioning, which we call the instrument covariance and write $\bSigma_{\rm inst} = \bM\bSigma_{\eta}\bM^{\dagger}$. To separate the two spectra, write Eq.~\eqref{eq:link_cov} as
-\JB{Why do these equations not have numbers to refer to?}
-\begin{equation*}
-    \bSigma_{\eta} = \Soms^{\rm ff}\,\bI_{6} + \Stm^{\rm ff}\,\big(2\,\bI_{6} + \boldsymbol{\Phi}\big)\,,
-\end{equation*}
-with $\bI_{6}$ \JB{Never seen \(\bI_6\) before why not just \(I\) for identity?} the $6\times 6$ identity and $\boldsymbol{\Phi}$ the matrix whose only non-zero entries are $\Phi_{ij,\,ji} = \varphi_{ij}$, one for each ordered pair of opposite links; it is Hermitian because $\varphi_{ji} = \varphi_{ij}^{*}$. Then
-\begin{equation*}
-    \bM\bSigma_{\eta}\bM^{\dagger} = \Soms^{\rm ff}\,\bM\bM^{\dagger} + \Stm^{\rm ff}\,\big(2\,\bM\bM^{\dagger} + \bM\boldsymbol{\Phi}\bM^{\dagger}\big)\,.
-\end{equation*}
-The last term has six contributions, two for each arm. With $\bM_{:,ij}$ the column of $\bM$ that multiplies $\tilde{\eta}_{ij}$,
-\begin{align*}
-    \bM\boldsymbol{\Phi}\bM^{\dagger} = \sum_{(ij,\,ji)} \Big(&\varphi_{ij}\,\bM_{:,ij}\,\bM_{:,ji}^{\dagger}\\
-    &+ \varphi_{ij}^{*}\,\bM_{:,ji}\,\bM_{:,ij}^{\dagger}\Big)\,,
-\end{align*}
-\JB{Whats inst here? should this be defined?}
-the sum running over the three opposite-link pairs $(12,21)$, $(23,32)$, $(31,13)$, and the second term being the Hermitian conjugate (h.c.) of the first. Collecting terms by spectrum gives
+for $\bSigma_{\rm inst}$ the covariance of the noise process specific to the instrumental properties. A calculation detailed in App.\ref{app:mixing_matrix_inst_cov} reveals that the instrumental covariance matrix is made up of a product of the test-mass and read out Power spectrums and their respective TDI transfer functions
 \begin{empheq}[box=\fbox]{equation}\label{eq:kernel_factorisation}
     \bSigma_{\rm inst}(f) = \Stm^{\rm ff}(f)\,\bK_{\rm tm}(f) + \Soms^{\rm ff}(f)\,\bK_{\rm oms}(f)\,,
 \end{empheq}
-with the two frozen \JB{do wee need to say frozen?} TDI transfer functions $\bK_{\rm tm}$ and $\bK_{\rm oms}$, functions of frequency and \JB{remove "of the"?} of the light travel times,
+with the two static TDI transfer functions $\bK_{\rm tm}$ and $\bK_{\rm oms}$, functions of frequency and light travel times,
 \begin{subequations}\label{eq:kernels}
 \begin{align}
     \bK_{\rm oms} &= \bM\bM^{\dagger}\,,\\
     \bK_{\rm tm} &= 2 \bM\bM^{\dagger} + \sum_{(ij,\,ji)} \Big(\varphi_{ij}\, \bM_{:,ij}\,\bM_{:,ji}^{\dagger} + {\rm h.c.}\Big)\,,
 \end{align}
 \end{subequations}
-The kernels $\bK$ are $3\times 3$ Hermitian matrices at every frequency which encode the geometry of the constellation, the TDI phase delays and the correlations between opposite links. They carry no dependence on the noise spectra; they are fixed by the geometry alone. The delay factors of $\bM$ are oscillatory, $|1 - r_{a}|^{2} = 4\sin^{2}[\pi f(d_{ij} + d_{ji})]$ and likewise for $1 - r_{a}r_{b}$, and force both kernels, and with them every TDI transfer function, to zero at frequencies set by the light travel times $d_{ij}$, which themselves change with time; the phase $\varphi_{ij}$ of Eq.~\eqref{eq:link_cov} only modulates the test-mass kernel between those zeros.
+The kernels $\bK$ are $3\times 3$ Hermitian matrices at every frequency which encode the geometry of the constellation, the TDI phase delays and the correlations between opposite links. They carry no dependence on the noise spectra and are fixed by the geometry alone. The delay factors of $\bM$ are oscillatory. From the components of of the mixing matrix (see Eq.\eqref{eq:mixing_explicit}), $|1 - r_{a}|^{2} = 4\sin^{2}[\pi f(d_{ij} + d_{ji})]$ and likewise for $1 - r_{a}r_{b}$, and force the TDI transfer functions to zero at frequencies set by the light travel times $d_{ij}$.
 
-One of our main (and significant) assumptions is that the geometry of the instrument is known well enough for the light travel times (LTTs) $d_{ij}$ to be known to excellent precision. Since the TDI combinations are formed on the ground, the form of the mixing matrix $\bM$ is known in advance. The only quantity here not known in advance (with respect to the kernels) are the light travel times between arms. Within our analysis, we will assume the LTTs to be known perfectly, which lets us compute the kernels of Eq.~\eqref{eq:kernels} before any inference and fit only the two spectra. A natural follow-up is to relax this assumption and propagate the measurement uncertainty of the LTTs into the noise estimate.
+One of our main (and significant) assumptions is that the light travel times (LTTs) $d_{ij}$ are known perfectly. This lets us compute the kernels of Eq.~\eqref{eq:kernels} before any inference and fit only the two spectra. Since the TDI combinations are formed on the ground, the form of the mixing matrix $\bM$ is known in advance. The only quantity here not known in advance (with respect to the kernels) are the light travel times between arms. A natural follow-up is to relax this assumption and propagate the measurement uncertainty of the LTTs into the noise estimates.
+
+
+
+
+% one per link, through applying time delays and taking differences so that the laser frequency noise cancels~\cite{Armstrong_1999,Tinto:2003vj,tinto2014time}.
+
+
 % Equation~\eqref{eq:kernel_factorisation} is what makes the likelihood cheap: the kernels are evaluated once per segment, and every subsequent evaluation of $\bSigma_{\rm inst}$ for new spectra is two scalar-times-matrix products and an addition. In the equal-arm limit $d_{ij} \to d$, Eq.~\eqref{eq:kernels} reduces to the familiar closed forms of the TDI-2 transfer functions~\cite{2023PhRvD.108h2004Q}; we record them in Appendix~\ref{app:equal_arm}, where they serve as a test of the numerical construction.
 
 \subsection{Local stationarity and the likelihood}\label{subsec:likelihood}
 
-The mixing matrix of Eq.~\eqref{eq:mixing_def} depends on the light travel times, and these change with time \JB{You just said this twice in the last section, either remove from past section or remove here}. Over a year the LISA arms breathe by one to two percent~\cite{Bayle_lisaorbits}, so the kernels of Eq.~\eqref{eq:kernels} are time-dependent and the noise process $n^{(\mathcal{I})}(t)$ is not stationary. As described in Sec.~\ref{subsec:conditioning}, we therefore cut the data into segments of duration $T_{\rm seg}$, and assume the noise to be \emph{locally stationary} within each \JB{Will this need to change when we mention the splitting into 8 and averaging later? either its approximately stationary or its not?}. We build the kernels from the LTTs of that segment. Nothing is assumed about the spectra $\Stm$ and $\Soms$ changing from segment to segment; each segment is fitted independently. 
+Over a year the LISA arms breathe by one to two percent~\cite{Bayle_lisaorbits}, so the kernels of Eq.~\eqref{eq:kernels} are time-dependent and the noise process $n^{(\mathcal{I})}(t)$ is not stationary. As described in Sec.~\ref{subsec:conditioning}, we therefore cut the data into segments of duration $T_{\rm seg}$, and assume the noise to be approximately stationary within each. We build the kernels from the LTTs of that segment. Nothing is assumed about the spectra $\Stm$ and $\Soms$ changing from segment to segment; each segment is fitted independently. 
 
-Our analysis is conducted in the frequency domain. Within a segment the Fourier components of a stationary Gaussian process are independent across frequency, so the covariance of the stacked data vector $(\tilde{\bd}_0, \tilde{\bd}_1, \dots)$ is block diagonal with $3\times 3$ blocks $\propto \bSigma(f_j)$. As Appendix~\ref{app:fast_inv_det} shows, a suitable re-ordering of the TDI data streams results in a covariance that is the direct sum \JB{These bloody maths symbols, whats big o plus?}$\bigoplus_j (N/2\Delta t)\,\bSigma(f_j)$. This is essential for efficiency of our log-likelihood computations, allowing for vectorised matrix operations.  
+Our analysis is conducted in the frequency domain. Within a segment the Fourier components of a stationary Gaussian process are independent across frequency, so the covariance of the stacked data vector $(\tilde{\bd}_0, \tilde{\bd}_1, \dots)$ is block diagonal with $3\times 3$ blocks $\propto \bSigma(f_j)$. As Appendix~\ref{app:fast_inv_det} shows, a suitable re-ordering of the TDI data streams results in a covariance that is the direct sum \JB{These bloody maths symbols, whats big o plus?}\OB{Detailed in appendix. It's essentially embedding a concatenation of 3x3 matrices into a matrix $\mathbf{C}^{N_f \times N_f}$. Loosely speaking. Hopefully the appendix makes this more clear. Otherwise, shout out. }$\bigoplus_j (N/2\Delta t)\,\bSigma(f_j)$. This is essential for efficiency of our log-likelihood computations, allowing for vectorised matrix operations.  
 
-The log-likelihood of the noise parameters is the Whittle-based likelihood~\cite{whittle:1957,Finn:1992wt}
+For our analysis, we choose to use the Whittle-based likelihood~\cite{whittle:1957,Finn:1992wt}
 \begin{empheq}[box=\fbox]{equation}\label{eq:whittle}
     \ln\mathcal{L}(\blambda) = -\sum_{j \in \mathcal{S}} \Big[\ln\det\bSigma_j + \tfrac{2\Delta t}{N}\, \tilde{\bd}_j^{\dagger}\bSigma_j^{-1}\tilde{\bd}_j\Big] + {\rm const}\,,
 \end{empheq}
-\JB{is \(\lambda\) defined here anywhere?}with $\bSigma_j(\blambda) \equiv \bSigma(f_j;\blambda)$ the covariance of whatever data enter the likelihood, $\bSigma_{\rm inst}$ for the TDI channels of Sec.~\ref{subsec:mixing} and the covariance of the conditioned record, Eq.~\eqref{eq:data_model_cov}, once the data have been post-processed (Sec.~\ref{subsec:window}), and the sum running over the set $\mathcal{S}$ of retained bins -- those with $f_j$ inside the analysis band $[10^{-4}, 10^{-1}]\Hz$ \JB{This is a really long sentence and very hard parse, maybe split up}. Differences of log-likelihood are quoted throughout in units of $\ln\mathcal{L}$, that is in nats.  
+\JB{is \(\lambda\) defined here anywhere?}\OB{conventions}with $\bSigma_j(\blambda) \equiv \bSigma(f_j;\blambda)$ the model covariance matrix the analyst decides to use, and the sum running over the set $\mathcal{S}$ of retained bins. Our analysis concentrates on the full science band with $f_j \in [10^{-4}, 10^{-1}]\Hz$. Differences of log-likelihood are quoted throughout in units of $\ln\mathcal{L}$, that is in nats.
 
-Here \JB{nitpicky: consitent Eq. or not for equations}\eqref{eq:whittle} is written in the $X$, $Y$, $Z$ basis with the full $3\times 3$ matrix. Our inference scheme focuses on estimating $\{X,Y,Z\}$ and the corresponding cross spectral densities, accounting for the correlations between channels that the unequal arms induce. The same covariance can be rotated to the $\{A,E,T\}$ combinations, but for unequal arms, or unequal noise levels, these are only approximately orthogonal, and a likelihood that treated them as independent would mis-model the noise~\cite{Hartwig:2023pft,Vajpeyi:2026pzh}, so we do not use them. The cost of Eq.~\eqref{eq:whittle} is set by the $3\times 3$ inverse and determinant at every bin. Both are available in closed form through the adjugate, sharing the six cofactors between them, and are evaluated as vectorised expressions over the $N_f$ bins. We outline this procedure in Appendix~\ref{app:fast_inv_det}. 
+Eq.\eqref{eq:whittle} is only exact when the underlying noise covariance matrix is circulant. A circulant matrix is diagonalisable via the Discrete Fourier Transform matrix, yielding a purely diagonal frequency domain covariance matrix with entries proportional to the Power Spectral Density. Even if the properties of the process were circulant, then segmenting the data at best returns a Toeplitz matrix. As described in Appendix B in ~\cite{Burke:2025bun}, this results in small off-diagonal frequency domain elements that we choose to ignore in this work.Data sets that are asymptotically Toeplitz are equivalent to circulant processes~\cite{gray2006toeplitz}. In other words, provided the volume of data is large then Toeplitz processes can be approximated as circulant for parameter inference purposes. Finally, as described in Sec.\ref{subsec:conditioning}, post-processing effects such as filtering, decimation and windowing alter the instrumental covariance matrix and we demonstrate our treatment of those effects in Sec.\ref{subsec:window}.
+
+Here Eq.~\eqref{eq:whittle} is written in the $X$, $Y$, $Z$ basis with the full $3\times 3$ matrix. Our inference scheme focuses on estimating $\{X,Y,Z\}$ and the corresponding cross spectral densities, accounting for the correlations between channels that the unequal arms induce. The cost of Eq.~\eqref{eq:whittle} is set by the $3\times 3$ inverse and determinant at every bin. Both are available in closed form through the adjugate, sharing the six cofactors between them, and are evaluated as vectorised expressions over the $N_f$ bins. We outline this procedure in Appendix~\ref{app:fast_inv_det}. 
 
 \section{Simulated data}\label{subsec:simulation}
 
@@ -1083,6 +992,126 @@ We thank the developers of the \texttt{mojito} package of the LISA Distributed D
 \appendix
 
 %%%%%%%%%%%%% ------------------- %%%%%%%%%%%%
+\section{The mixing matrix and instrumental covariance}\label{app:mixing_matrix_inst_cov}
+
+% Each optical bench carries three interferometers: the inter-spacecraft interferometer $\mathrm{isi}_{ij}$, the test-mass interferometer $\mathrm{tmi}_{ij}$, and the reference interferometer $\mathrm{rfi}_{ij}$. The jitter of the spacecraft is removed by the intermediary variables
+% \begin{equation}\label{eq:xi}
+%     \xi_{ij} = \mathrm{isi}_{ij} + \tfrac{1}{2}\big(\mathrm{rfi}_{ij} - \mathrm{tmi}_{ij}\big) + \tfrac{1}{2}\,\dot{\delay}_{ij}\big(\mathrm{rfi}_{ji} - \mathrm{tmi}_{ji}\big)\,,
+% \end{equation}
+% and the six lasers are reduced to three by 
+% \begin{align}
+% \eta_{12} &= \xi_{12} + \tfrac{1}{2}\dot{\delay}_{12}(\mathrm{rfi}_{21} - \mathrm{rfi}_{23}) \\
+% \eta_{13} &= \xi_{13} + \tfrac{1}{2}(\mathrm{rfi}_{12} - \mathrm{rfi}_{13})
+% \end{align}
+% the other four $\eta$ variables following by cyclic permutation. Here $\dot{\delay}_{ij}$ is the Doppler delay operator along link $ij$~\cite{PhysRevD.104.023006},
+% \begin{equation}
+% \dot{\delay}_{ij}\, x(t) = (1 - \dot{d}_{ij})\,x\big(t - d_{ij}(t)\big)\,,
+% \end{equation}
+% which delays and Doppler-shifts a measurement in frequency units.
+
+% Of the secondary noises, the optical metrology system (OMS) readout noise $\epsilon_{ij}$ enters through the inter-spacecraft interferometer, and the acceleration noise $\delta_{ij}$ of the test mass enters through the test-mass interferometer, with a factor of two because the beam is reflected off the test mass~\cite{2023PhRvD.108h2004Q}
+% \begin{equation}\label{eq:ifo_secondary}
+%     \mathrm{isi}_{ij} = \epsilon_{ij}\,, \qquad \mathrm{tmi}_{ij} = 2\,\delta_{ij}\,, \qquad \mathrm{rfi}_{ij} = 0\,.
+% \end{equation}
+% The factor $\tfrac{1}{2}$ of Eq.~\eqref{eq:xi} cancels that factor of two, the reference interferometers contribute nothing, and what remains on link $ij$ is
+% \begin{equation}\label{eq:eta_secondary}
+%     \eta_{ij} = \xi_{ij} = \epsilon_{ij} - \delta_{ij} - \dot{\delay}_{ij}\,\delta_{ji}\,,
+% \end{equation}
+% the measurement of one arm between its two test masses, the distant one entering delayed by the light travel time. We take the six $\epsilon_{ij}$ to be independent with a common PSD $\Soms(f)$ and the six $\delta_{ij}$ to be independent with a common PSD $\Stm(f)$. In a more realistic scenario, the OMS and TM spectral densities will be different per S/C and will all have to be estimated. This feature could easily be incorporated into \texttt{lisa-noise}, just with added computational expense. We write the two spectra $\Stm$ in $\mathrm{m^2\,s^{-4}\,Hz^{-1}}$ and $\Soms$ in $\mathrm{m^2\,Hz^{-1}}$, which enter the $\eta$ variables via
+% \begin{equation}\label{eq:unit_conversion}
+%     \Stm^{\rm ff}(f) = \frac{\Stm(f)}{(2\pi f c)^2}\,, \qquad \Soms^{\rm ff}(f) = \Soms(f)\,\Big(\frac{2\pi f}{c}\Big)^{2}\,
+% \end{equation}
+% in fractional frequency (ff) units. 
+% the first because an acceleration is two time derivatives away from a displacement, the second because a displacement is one time derivative away from a Doppler shift. Notice that no factor of $\nu_0$ appears: the conversion is between physical displacement and fractional frequency, and $\nu_0$ has already been removed from the data.
+
+% The covariance of the link vector, $\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big] = (N/2\Delta t)\,\bSigma_{\eta}$ in the convention of Eq.~\eqref{eq:csd_convention}, follows from Eq.~\eqref{eq:eta_secondary}. In the frequency domain a delay becomes the phase $z_{ij} = e^{-2\pi i f d_{ij}}$ (the Doppler factor $1 - \dot{d}_{ij}$ differs from unity by parts in $10^{8}$ and is dropped), so that a link and its opposite read
+% \begin{align*}
+%     \tilde{\eta}_{ij} &= \tilde{\epsilon}_{ij} - \tilde{\delta}_{ij} - z_{ij}\,\tilde{\delta}_{ji}\,,\\
+%     \tilde{\eta}_{ji} &= \tilde{\epsilon}_{ji} - \tilde{\delta}_{ji} - z_{ji}\,\tilde{\delta}_{ij}\,.
+% \end{align*}
+% The six readout noises and the six test-mass noises are zero-mean and independent. This means that the expectation of a link with itself gives 
+% \begin{align*}
+%     \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] &= \mathbb{E}|\tilde{\epsilon}_{ij}|^{2} + \mathbb{E}|\tilde{\delta}_{ij}|^{2} + |z_{ij}|^{2}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
+%     &= \frac{N}{2\Delta t}\,\big(\Soms^{\rm ff} + 2\,\Stm^{\rm ff}\big)\,,
+% \end{align*}
+% one readout and the two test masses of the arm. For a link with its opposite the readouts differ and two terms survive,
+% \begin{align*}
+%     \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] &= z_{ji}^{*}\,\mathbb{E}|\tilde{\delta}_{ij}|^{2} + z_{ij}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
+%     &= \frac{N}{2\Delta t}\,\Stm^{\rm ff}\,\big(z_{ji}^{*} + z_{ij}\big)\,,
+% \end{align*}
+% the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, and the second from the distant one, which $\eta_{ij}$ sees delayed by $d_{ij}$. No other pair of links shares a noise. Hence~\cite{Hartwig_segwo} 
+% \begin{subequations}\label{eq:link_cov}
+% \begin{align}
+%     \big[\bSigma_{\eta}\big]_{ij,\,ij} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] = \frac{2\Delta t}{N}\left(2\,\Stm^{\rm ff} + \Soms^{\rm ff}\right)\,,\\
+%     \big[\bSigma_{\eta}\big]_{ij,\,ji} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] = \frac{2\Delta t}{N}\left(\Stm^{\rm ff}\,\varphi_{ij}(f)\right)\,,\\
+%     \varphi_{ij}(f) &= e^{\,2\pi i f d_{ji}} + e^{-2\pi i f d_{ij}}\,,
+% \end{align}
+% \end{subequations}
+% with all other entries zero. Our analysis makes the modelling choice to estimate the spectra at the single-link level, $S_{\rm tm}$ and $S_{\rm oms}$, as in Ref.~\cite{Baghi:2023qnq}. The alternative is to estimate the spectral matrix of $X$, $Y$, $Z$ directly~\cite{Vajpeyi:2026pzh,Liu:2026ydn}. The single-link route needs few parameters and takes the zeros of the transfer and the correlations between channels from the geometry.
+
+% The data we choose to analyse is not at the single-link level, but instead at the level of TDI data streams. We therefore need to convert the single-link variables $\eta_{ij}$ into TDI data streams. 
+% With the chained delay $\dot{\delay}_{ijk\cdots} = \dot{\delay}_{ij}\dot{\delay}_{jk}\cdots$, the (factorised~\cite{staab2025optimal}) second-generation Michelson variable built around spacecraft (S/C) 1 is \JB{Do we need to repeat the TDI variable here if we refer to it in the other already?}
+% \begin{align}\label{eq:X2}
+%     X_2 &= \big(1 - \dot{\delay}_{131} - \dot{\delay}_{13121} + \dot{\delay}_{1213131}\big)\big(\eta_{12} + \dot{\delay}_{12}\,\eta_{21}\big) \nonumber\\
+%     &\quad - \big(1 - \dot{\delay}_{121} - \dot{\delay}_{12131} + \dot{\delay}_{1312121}\big)\big(\eta_{13} + \dot{\delay}_{13}\,\eta_{31}\big)\,,
+% \end{align}
+% with $Y_2$ and $Z_2$ following by cyclic permutation of the spacecraft indices. Equation~\eqref{eq:X2} is a polynomial in the delay operators acting on the intermediate variables $\eta_{ij}$. 
+% With each delay operator replaced by its phase, Eq.~\eqref{eq:X2} and its permutations 
+
+% A simple linear transformation between the six link variables $\boldsymbol{\eta}$ variables and three TDI variables $\{X,Y,Z\}$ exists by representing chained delays in terms of polynomials. From ~\cite{Hartwig_segwo}, we can write
+
+% It can be shown that a simple linear transformation collapse to a linear map from the six links to the three data channels of interest,
+
+% \begin{equation}\label{eq:mixing_def}
+%     \tilde{\bd}(f) = \bM(f;\{d_{ij}\})\,\tilde{\boldsymbol{\eta}}(f)\,, \qquad \bM \in \mathbb{C}^{3\times 6}\,.
+% \end{equation}
+% Following \textsc{segwo}~\cite{Hartwig_segwo}, we call $\bM$ the mixing matrix. It depends on the frequency $f$ and on the six light travel times $d_{ij}$ only. 
+In this appendix, we write out the mixing matrix explicitely and derive the form of the instrument covariance matrix $\bSigma_{\rm inst}$. 
+
+Following \textsc{segwo}, the $\eta$ variable ordering is 
+\begin{equation}\label{eq:eta_vector}
+    \tilde{\boldsymbol{\eta}} = \big(\tilde{\eta}_{12},\, \tilde{\eta}_{23},\, \tilde{\eta}_{31},\, \tilde{\eta}_{13},\, \tilde{\eta}_{32},\, \tilde{\eta}_{21}\big)^{\rm T}\,,
+\end{equation}
+and the components of the mixing matrix $\bM$ are
+\begin{equation}\label{eq:mixing_explicit}
+    \bM = \operatorname{diag}\big(1 - r_{1}r_{3},\; 1 - r_{1}r_{2},\; 1 - r_{2}r_{3}\big)\,\boldsymbol{N}\,,
+\end{equation}
+\begin{widetext}
+\begin{equation}\label{eq:mixing_N}
+    \boldsymbol{N} = \footnotesize
+    \begin{pmatrix}
+        1 - r_{3} & 0 & -z_{13}(1 - r_{1}) & -(1 - r_{1}) & 0 & z_{12}(1 - r_{3}) \\
+        -z_{21}(1 - r_{2}) & 1 - r_{1} & 0 & 0 & z_{23}(1 - r_{1}) & -(1 - r_{2}) \\
+        0 & -z_{32}(1 - r_{3}) & 1 - r_{2} & z_{31}(1 - r_{2}) & -(1 - r_{3}) & 0
+    \end{pmatrix},
+\end{equation}
+\end{widetext}
+with $r_{1} = z_{12}z_{21}$, $r_{2} = z_{23}z_{32}$, $r_{3} = z_{31}z_{13}$ dictating the \emph{zeros} of the TDI streams. Here the rows should be understood as $X$, $Y$, $Z$ and the columns following Eq.~\eqref{eq:eta_vector}. 
+
+Notice that the second generation prefactor $1 - r_{a}r_{b}$ vanishes where the round trip of both arms is a whole number of cycles, $f = k/(d_{12} + d_{21} + d_{13} + d_{31}) \simeq k/(4d)$, which is where the zeros of Sec.~\ref{subsec:mixing} sit. As we shall see, careful treatment of these zeros is essential for accurate noise inference of the LISA spectra. 
+% The link measurements enter Eq.~\eqref{eq:mixing_def} in fractional frequency units, $\Delta\nu/\nu_0$ for a laser frequency $\nu_0 = \SI{2.816e14}{Hz}$, the central frequency of the \SI{1064}{nm} Nd:YAG lasers.
+
+% In our analysis, we will neglect clock effects, backlink noise and noise due to tilt-to-length coupling. After TDI computations have been applied to the single-link measurements only two dominant noise sources remain -- the optical metrology system (OMS) readout noise and the test-mass (TM) acceleration noise. Residual laser-cancellation noises are neglected and will be a focus of future work. 
+
+The data are the TDI channels, $\tilde{\bd} = \bM\tilde{\boldsymbol{\eta}}$ [Eq.~\eqref{eq:mixing_def}], and $\bM$ is deterministic, so their covariance is that of the links projected through the mixing matrix,
+\begin{equation*}
+    \mathbb{E}\big[\tilde{\bd}\tilde{\bd}^{\dagger}\big] = \bM\,\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big]\,\bM^{\dagger} = \frac{N}{2\Delta t}\,\bM\bSigma_{\eta}\bM^{\dagger}\,,
+\end{equation*}
+The equation above can be defined as the instrument covariance matrix $\bSigma_{\rm inst}$. Our work primarily focuses on estimation the two spectra \eqref{eq:link_cov}, so the two can be separated via
+\begin{equation*}
+    \bSigma_{\eta} = \Soms^{\rm ff}\,\bI_{6} + \Stm^{\rm ff}\,\big(2\,\bI_{6} + \boldsymbol{\Phi}\big)\,,
+\end{equation*}
+with $\bI_{6}$  the $6\times 6$ identity and $\boldsymbol{\Phi}$ the matrix whose only non-zero entries are $\Phi_{ij,\,ji} = \varphi_{ij}$, one for each ordered pair of opposite links; it is Hermitian because $\varphi_{ji} = \varphi_{ij}^{*}$. Then
+\begin{equation*}
+    \bM\bSigma_{\eta}\bM^{\dagger} = \Soms^{\rm ff}\,\bM\bM^{\dagger} + \Stm^{\rm ff}\,\big(2\,\bM\bM^{\dagger} + \bM\boldsymbol{\Phi}\bM^{\dagger}\big)\,.
+\end{equation*}
+The last term has six contributions, two for each arm. With $\bM_{:,ij}$ the column of $\bM$ that multiplies $\tilde{\eta}_{ij}$,
+\begin{align*}
+    \bM\boldsymbol{\Phi}\bM^{\dagger} = \sum_{(ij,\,ji)} \Big(&\varphi_{ij}\,\bM_{:,ij}\,\bM_{:,ji}^{\dagger}\\
+    &+ \varphi_{ij}^{*}\,\bM_{:,ji}\,\bM_{:,ij}^{\dagger}\Big)\,,
+\end{align*}
+the sum running over the three opposite-link pairs $(12,21)$, $(23,32)$, $(31,13)$, and the second term being the Hermitian conjugate (h.c.) of the first. Collecting terms by spectrum gives Eq.\eqref{eq:kernel_factorisation} in the main text.
+
 \section{Efficient computation of the multivariate Whittle likelihood}
 \label{app:fast_inv_det}
 
