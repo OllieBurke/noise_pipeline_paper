@@ -226,8 +226,7 @@ The remainder of the manuscript is organised as follows. Section~\ref{sec:conven
 
 \subsection{Conventions}\label{sec:conventions}
 
-We analyse a continuous record $x(t)$ through $N$ samples $x_i = x(t_0 + i\Delta t)$, $i = 0,\dots,N-1$, taken at a cadence $\Delta t$ over an observation time $T = N\Delta t$. \JB{m? i cant see this used anywhere else? }
-m denotes sampled arrays, a tilde a frequency-domain quantity and a hat a maximum-likelihood estimate. Because this paper documents an implementation, we adopt the unnormalised discrete Fourier transform (DFT) convention of the \texttt{numpy} real FFT that the code uses,
+We analyse a continuous record $x(t)$ through $N$ samples $x_i = x(t_0 + i\Delta t)$, $i = 0,\dots,N-1$, taken at a cadence $\Delta t$ over an observation time $T = N\Delta t$. boldface denotes sampled arrays, a tilde a frequency-domain quantity and a hat a maximum-likelihood estimate. Because this paper documents an implementation, we adopt the unnormalised discrete Fourier transform (DFT) convention of the \texttt{numpy} real FFT that the code uses,
 \begin{equation}\label{eq:DFT}
     \tilde{x}_j = \sum_{i=0}^{N-1} x_i\, e^{-2\pi i\, ij/N}\,, \qquad j = 0,\dots,N/2\,,
 \end{equation}
@@ -259,6 +258,7 @@ The TDI variables are constructed using the six intermediate measurements $\eta_
 % one per link, through applying time delays and taking differences so that the laser frequency noise cancels~\cite{Armstrong_1999,Tinto:2003vj,tinto2014time}.
 
 \JB{Isdnt the following equations just more or less from the \cite{Bayle_2023} paper?}
+
 Each optical bench carries three interferometers: the inter-spacecraft interferometer $\mathrm{isi}_{ij}$, the test-mass interferometer $\mathrm{tmi}_{ij}$, and the reference interferometer $\mathrm{rfi}_{ij}$. The jitter of the spacecraft is removed by the intermediary variables
 \begin{equation}\label{eq:xi}
     \xi_{ij} = \mathrm{isi}_{ij} + \tfrac{1}{2}\big(\mathrm{rfi}_{ij} - \mathrm{tmi}_{ij}\big) + \tfrac{1}{2}\,\dot{\delay}_{ij}\big(\mathrm{rfi}_{ji} - \mathrm{tmi}_{ji}\big)\,,
@@ -286,7 +286,7 @@ the measurement of one arm between its two test masses, the distant one entering
 \begin{equation}\label{eq:unit_conversion}
     \Stm^{\rm ff}(f) = \frac{\Stm(f)}{(2\pi f c)^2}\,, \qquad \Soms^{\rm ff}(f) = \Soms(f)\,\Big(\frac{2\pi f}{c}\Big)^{2}\,
 \end{equation}
-\JB{What does ff mean here?}
+in fractional frequency (ff) units. 
 % the first because an acceleration is two time derivatives away from a displacement, the second because a displacement is one time derivative away from a Doppler shift. Notice that no factor of $\nu_0$ appears: the conversion is between physical displacement and fractional frequency, and $\nu_0$ has already been removed from the data.
 
 The covariance of the link vector, $\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\tilde{\boldsymbol{\eta}}^{\dagger}\big] = (N/2\Delta t)\,\bSigma_{\eta}$ in the convention of Eq.~\eqref{eq:csd_convention}, follows from Eq.~\eqref{eq:eta_secondary}. In the frequency domain a delay becomes the phase $z_{ij} = e^{-2\pi i f d_{ij}}$ (the Doppler factor $1 - \dot{d}_{ij}$ differs from unity by parts in $10^{8}$ and is dropped), so that a link and its opposite read
@@ -294,7 +294,7 @@ The covariance of the link vector, $\mathbb{E}\big[\tilde{\boldsymbol{\eta}}\til
     \tilde{\eta}_{ij} &= \tilde{\epsilon}_{ij} - \tilde{\delta}_{ij} - z_{ij}\,\tilde{\delta}_{ji}\,,\\
     \tilde{\eta}_{ji} &= \tilde{\epsilon}_{ji} - \tilde{\delta}_{ji} - z_{ji}\,\tilde{\delta}_{ij}\,.
 \end{align*}
-The six readout noises and the six test-mass noises are zero-mean and independent, so in any product of two links only the terms that pair a noise with itself survive \JB{Is that correct? i think its true for the expectation but not any product right?}. For a link with itself there are three,
+The six readout noises and the six test-mass noises are zero-mean and independent. This means that the expectation of a link with itself gives 
 \begin{align*}
     \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] &= \mathbb{E}|\tilde{\epsilon}_{ij}|^{2} + \mathbb{E}|\tilde{\delta}_{ij}|^{2} + |z_{ij}|^{2}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
     &= \frac{N}{2\Delta t}\,\big(\Soms^{\rm ff} + 2\,\Stm^{\rm ff}\big)\,,
@@ -304,23 +304,29 @@ one readout and the two test masses of the arm. For a link with its opposite the
     \mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] &= z_{ji}^{*}\,\mathbb{E}|\tilde{\delta}_{ij}|^{2} + z_{ij}\,\mathbb{E}|\tilde{\delta}_{ji}|^{2}\\
     &= \frac{N}{2\Delta t}\,\Stm^{\rm ff}\,\big(z_{ji}^{*} + z_{ij}\big)\,,
 \end{align*}
-the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, and the second from the distant one, which $\eta_{ij}$ sees delayed by $d_{ij}$. No other pair of links shares a noise. Hence~\cite{Hartwig_segwo} \JB{should there be a \(N/2\Delta t\) here?}
+the first from the local test mass, which $\eta_{ji}$ sees delayed by $d_{ji}$, and the second from the distant one, which $\eta_{ij}$ sees delayed by $d_{ij}$. No other pair of links shares a noise. Hence~\cite{Hartwig_segwo} 
 \begin{subequations}\label{eq:link_cov}
 \begin{align}
-    \big[\bSigma_{\eta}\big]_{ij,\,ij} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] = 2\,\Stm^{\rm ff} + \Soms^{\rm ff}\,,\\
-    \big[\bSigma_{\eta}\big]_{ij,\,ji} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] = \Stm^{\rm ff}\,\varphi_{ij}(f)\,,\\
+    \big[\bSigma_{\eta}\big]_{ij,\,ij} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ij}^{*}\big] = \frac{2\Delta t}{N}\left(2\,\Stm^{\rm ff} + \Soms^{\rm ff}\right)\,,\\
+    \big[\bSigma_{\eta}\big]_{ij,\,ji} &= \frac{2\Delta t}{N}\,\mathbb{E}\big[\tilde{\eta}_{ij}\tilde{\eta}_{ji}^{*}\big] = \frac{2\Delta t}{N}\left(\Stm^{\rm ff}\,\varphi_{ij}(f)\right)\,,\\
     \varphi_{ij}(f) &= e^{\,2\pi i f d_{ji}} + e^{-2\pi i f d_{ij}}\,,
 \end{align}
 \end{subequations}
-with all other entries zero. Our analysis makes the modelling choice to estimate the spectra at the single-link level, $S_{\rm tm}$ and $S_{\rm oms}$, as in Ref.~\cite{Baghi:2023qnq}. The alternative is to estimate the spectral matrix of $X$, $Y$, $Z$ directly~\cite{Vajpeyi:2026pzh,Liu:2026ydn}. The single-link route needs few parameters and takes the zeros of the transfer and the correlations between channels from the geometry; the direct route is robust to noise sources that the instrument model does not contain.
+with all other entries zero. Our analysis makes the modelling choice to estimate the spectra at the single-link level, $S_{\rm tm}$ and $S_{\rm oms}$, as in Ref.~\cite{Baghi:2023qnq}. The alternative is to estimate the spectral matrix of $X$, $Y$, $Z$ directly~\cite{Vajpeyi:2026pzh,Liu:2026ydn}. The single-link route needs few parameters and takes the zeros of the transfer and the correlations between channels from the geometry.
 
-The data we choose to analyse is not at the single-link level, but instead at the level of TDI data streams. We therefore need to convert the single-link variables $\eta_{ij}$ into TDI data streams. With the chained delay $\dot{\delay}_{ijk\cdots} = \dot{\delay}_{ij}\dot{\delay}_{jk}\cdots$, the (factorised~\cite{staab2025optimal}) second-generation Michelson variable built around spacecraft (S/C) 1 is \JB{Do we need to repeat the TDI variable here if we refer to it in the other already?}
-\begin{align}\label{eq:X2}
-    X_2 &= \big(1 - \dot{\delay}_{131} - \dot{\delay}_{13121} + \dot{\delay}_{1213131}\big)\big(\eta_{12} + \dot{\delay}_{12}\,\eta_{21}\big) \nonumber\\
-    &\quad - \big(1 - \dot{\delay}_{121} - \dot{\delay}_{12131} + \dot{\delay}_{1312121}\big)\big(\eta_{13} + \dot{\delay}_{13}\,\eta_{31}\big)\,,
-\end{align}
-with $Y_2$ and $Z_2$ following by cyclic permutation of the spacecraft indices. Equation~\eqref{eq:X2} is a polynomial in the delay operators acting on the intermediate variables $\eta_{ij}$. With each delay operator replaced by its phase, Eq.~\eqref{eq:X2} and its permutations collapse to a linear map from the six links to the three data channels of interest,
-\JB{Could this section before up to this just be something like. "We analyse the TDI data streams rather than single link variables, these are defined in \cite{....} bu can also be written in matrix form in the frequency domain [segwo]," or something like that? }
+The data we choose to analyse is not at the single-link level, but instead at the level of TDI data streams. We therefore need to convert the single-link variables $\eta_{ij}$ into TDI data streams. 
+% With the chained delay $\dot{\delay}_{ijk\cdots} = \dot{\delay}_{ij}\dot{\delay}_{jk}\cdots$, the (factorised~\cite{staab2025optimal}) second-generation Michelson variable built around spacecraft (S/C) 1 is \JB{Do we need to repeat the TDI variable here if we refer to it in the other already?}
+% \begin{align}\label{eq:X2}
+%     X_2 &= \big(1 - \dot{\delay}_{131} - \dot{\delay}_{13121} + \dot{\delay}_{1213131}\big)\big(\eta_{12} + \dot{\delay}_{12}\,\eta_{21}\big) \nonumber\\
+%     &\quad - \big(1 - \dot{\delay}_{121} - \dot{\delay}_{12131} + \dot{\delay}_{1312121}\big)\big(\eta_{13} + \dot{\delay}_{13}\,\eta_{31}\big)\,,
+% \end{align}
+% with $Y_2$ and $Z_2$ following by cyclic permutation of the spacecraft indices. Equation~\eqref{eq:X2} is a polynomial in the delay operators acting on the intermediate variables $\eta_{ij}$. 
+% With each delay operator replaced by its phase, Eq.~\eqref{eq:X2} and its permutations 
+
+A simple linear transformation between the six link variables $\boldsymbol{\eta}$ variables and three TDI variables $\{X,Y,Z\}$ exists by representing chained delays in terms of polynomials. From ~\cite{Hartwig_segwo}, we can write
+
+% It can be shown that a simple linear transformation collapse to a linear map from the six links to the three data channels of interest,
+% \JB{Could this section before up to this just be something like. "We analyse the TDI data streams rather than single link variables, these are defined in \cite{....} bu can also be written in matrix form in the frequency domain [segwo]," or something like that? }
 \begin{equation}\label{eq:mixing_def}
     \tilde{\bd}(f) = \bM(f;\{d_{ij}\})\,\tilde{\boldsymbol{\eta}}(f)\,, \qquad \bM \in \mathbb{C}^{3\times 6}\,.
 \end{equation}
