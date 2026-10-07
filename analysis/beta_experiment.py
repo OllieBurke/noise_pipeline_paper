@@ -48,20 +48,19 @@ BETA_NEW = 31.0
 DATA_FILE, BETA_FILE = DATA_FILES[5.0], DATA_FILES[BETA_NEW]  # beta = 5 and beta = 31
 BAND_EDGES = np.array([1e-4, 1e-3, 1e-2, 3e-2, 5e-2, 6e-2, 7e-2, 8e-2, 9e-2, 0.1])
 
-plt.rcParams.update(
-    {
-        "font.size": 18,
-        "axes.labelsize": 20,
-        "axes.titlesize": 20,
-        "xtick.labelsize": 16,
-        "ytick.labelsize": 16,
-        "legend.fontsize": 15,
-        "axes.grid": True,
-        "grid.alpha": 0.3,
-        "savefig.dpi": 200,
-        "savefig.bbox": "tight",
-    }
-)
+RC = {
+    "font.size": 18,
+    "axes.labelsize": 20,
+    "axes.titlesize": 20,
+    "xtick.labelsize": 16,
+    "ytick.labelsize": 16,
+    "legend.fontsize": 15,
+    "axes.grid": True,
+    "grid.alpha": 0.3,
+    "savefig.dpi": 200,
+    "savefig.bbox": "tight",
+}
+plt.rcParams.update(RC)
 
 
 def pipeline_params(path: Path) -> dict:
@@ -232,6 +231,19 @@ def main() -> None:
     fig, axes = plt.subplots(
         2, 2, figsize=(16, 12), gridspec_kw=dict(wspace=0.08, hspace=0.28)
     )
+    for row, spec in enumerate(beta_rows(res)):
+        draw_beta_row(axes[row], res, spec)
+    axes[0, 0].legend(loc="lower right")
+    fig.savefig(FIG / "fig_T_beta.png")
+    plt.close(fig)
+    print("written", FIG / "fig_T_beta.png")
+
+
+# ── the two rows of the figure, also drawn by fig_conditioning.py ────────────
+
+
+def beta_rows(res: list[dict]) -> list[dict]:
+    """What each row shows: T at the low-frequency edge, X at the 60 mHz zero."""
     f = res[0]["freq"]
     sel_T = f <= 3e-3
     j = int(
@@ -240,70 +252,69 @@ def main() -> None:
         ]
     )
     sel_X = (f > f[j] - 4e-3) & (f < f[j] + 4e-3)
-    rows = (
-        (
-            "T",
-            sel_T,
-            lambda r: (r["P_T"], r["C_data_T"], r["C_inst_T"]),
-            r"$S_T$ [Hz$^{-1}$]",
-            "f [Hz]",
-            1.0,
+    return [
+        dict(
+            ch="T",
+            sel=sel_T,
+            pick=lambda r: (r["P_T"], r["C_data_T"], r["C_inst_T"]),
+            ylab=r"$S_T$ [Hz$^{-1}$]",
+            xlab="f [Hz]",
+            scale=1.0,
+            title=r"TDI $T$, low-frequency edge, Kaiser $\beta = {:g}$",
         ),
-        (
-            "X",
-            sel_X,
-            lambda r: tuple(
+        dict(
+            ch="X",
+            sel=sel_X,
+            pick=lambda r: tuple(
                 np.real(a[:, 0, 0]) if a.ndim == 3 else a[:, 0]
                 for a in (r["P"], r["C_data"], r["C_inst"])
             ),
-            r"$S_X$ [Hz$^{-1}$]",
-            "f [mHz]",
-            1e3,
+            ylab=r"$S_X$ [Hz$^{-1}$]",
+            xlab="f [mHz]",
+            scale=1e3,
+            title=rf"TDI $X$, {f[j] * 1e3:.0f} mHz zero, Kaiser $\beta = {{:g}}$",
         ),
-    )
-    for row, (ch, sel, pick, ylab, xlab, scale) in enumerate(rows):
-        y_lo = 0.3 * min(pick(r)[2][sel].min() for r in res)
-        y_hi = 4 * max(pick(r)[0][sel].max() for r in res)
-        for col, r in enumerate(res):
-            ax = axes[row, col]
-            P, Cd, Ci = pick(r)
-            ax.plot(f[sel] * scale, P[sel], color="0.65", lw=0.6, label="periodogram")
-            ax.plot(
-                f[sel] * scale,
-                Cd[sel],
-                color="C3",
-                lw=2.4,
-                ls="--",
-                label=r"data model $\boldsymbol{\Sigma}_{\rm data}$",
-            )
-            ax.plot(
-                f[sel] * scale,
-                Ci[sel],
-                color="C0",
-                lw=2.4,
-                ls="--",
-                label=r"instrument covariance $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
-            )
-            ax.set_yscale("log")
-            ax.set_ylim(y_lo, y_hi)
-            if ch == "T":
-                ax.set_xscale("log")
-                ax.set_xlim(SCIENCE_BAND[0], 3e-3)
-                ax.set_title(
-                    rf"TDI $T$, low-frequency edge, Kaiser $\beta = {r['kaiser']:g}$"
-                )
-            else:
-                ax.set_xlim(f[sel][0] * scale, f[sel][-1] * scale)
-                ax.set_title(
-                    rf"TDI $X$, {f[j] * 1e3:.0f} mHz zero, Kaiser $\beta = {r['kaiser']:g}$"
-                )
-            ax.set_xlabel(xlab)
-            ax.tick_params(labelleft=(col == 0))
-        axes[row, 0].set_ylabel(ylab)
-    axes[0, 0].legend(loc="lower right")
-    fig.savefig(FIG / "fig_T_beta.png")
-    plt.close(fig)
-    print("written", FIG / "fig_T_beta.png")
+    ]
+
+
+def draw_beta_row(axes, res: list[dict], spec: dict) -> None:
+    """One row of ``beta_rows``: one panel per entry of ``res`` (beta = 5, 31),
+    periodogram against data model and instrument covariance, one vertical
+    scale across the row, y tick labels on the first panel only."""
+    f = res[0]["freq"]
+    sel, pick, scale = spec["sel"], spec["pick"], spec["scale"]
+    y_lo = 0.3 * min(pick(r)[2][sel].min() for r in res)
+    y_hi = 4 * max(pick(r)[0][sel].max() for r in res)
+    for col, (ax, r) in enumerate(zip(axes, res)):
+        P, Cd, Ci = pick(r)
+        ax.plot(f[sel] * scale, P[sel], color="0.65", lw=0.6, label="periodogram")
+        ax.plot(
+            f[sel] * scale,
+            Cd[sel],
+            color="C3",
+            lw=2.4,
+            ls="--",
+            label=r"data model $\boldsymbol{\Sigma}_{\rm data}$",
+        )
+        ax.plot(
+            f[sel] * scale,
+            Ci[sel],
+            color="C0",
+            lw=2.4,
+            ls="--",
+            label=r"instrument covariance $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
+        )
+        ax.set_yscale("log")
+        ax.set_ylim(y_lo, y_hi)
+        if spec["ch"] == "T":
+            ax.set_xscale("log")
+            ax.set_xlim(SCIENCE_BAND[0], 3e-3)
+        else:
+            ax.set_xlim(f[sel][0] * scale, f[sel][-1] * scale)
+        ax.set_title(spec["title"].format(r["kaiser"]))
+        ax.set_xlabel(spec["xlab"])
+        ax.tick_params(labelleft=(col == 0))
+    axes[0].set_ylabel(spec["ylab"])
 
 
 if __name__ == "__main__":

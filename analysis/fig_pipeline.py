@@ -14,6 +14,9 @@ uses, so the figures show exactly the data the inference is handed.
       averaged over the segment, from 20 uHz to the Nyquist frequency;
       right: zooms at the three zeros of the transfer.
 
+The X row of the second figure is also the top row of ``fig_conditioning.py``,
+which is what main.tex includes; the drawing helpers below are shared with it.
+
 Usage: ``.venv/bin/python paper/fig_pipeline.py [segment]``
 """
 
@@ -52,22 +55,21 @@ SEG_COLOURS = ("C0", "C1", "C2", "C3")
 GREY_DATA = "0.55"
 
 # Sized for a two-column (7 in) figure: 22 pt here prints at about 10 pt.
-plt.rcParams.update(
-    {
-        "font.size": 20,
-        "axes.labelsize": 22,
-        "axes.titlesize": 22,
-        "xtick.labelsize": 18,
-        "ytick.labelsize": 18,
-        "legend.fontsize": 17,
-        "axes.grid": True,
-        "grid.alpha": 0.3,
-        "figure.dpi": 100,
-        "savefig.dpi": 200,
-        "savefig.bbox": "tight",
-        "axes.formatter.use_mathtext": True,
-    }
-)
+RC = {
+    "font.size": 20,
+    "axes.labelsize": 22,
+    "axes.titlesize": 22,
+    "xtick.labelsize": 18,
+    "ytick.labelsize": 18,
+    "legend.fontsize": 17,
+    "axes.grid": True,
+    "grid.alpha": 0.3,
+    "figure.dpi": 100,
+    "savefig.dpi": 200,
+    "savefig.bbox": "tight",
+    "axes.formatter.use_mathtext": True,
+}
+plt.rcParams.update(RC)
 
 
 # ── data ─────────────────────────────────────────────────────────────────────
@@ -120,76 +122,67 @@ def null_centres(freq: np.ndarray, Cdiag: np.ndarray) -> list[int]:
     return out
 
 
-# ── figure 1: time domain ────────────────────────────────────────────────────
+# ── time domain: data and one row of panels ──────────────────────────────────
 
 
-def fig_time(t0_raw, t_raw, tdi_raw, segs, params) -> None:
+def time_domain(t0_raw, t_raw, tdi_raw, segs, params) -> dict:
+    """What the time-domain panels draw: the record, the segments, the limits."""
     n_days = (t_raw[-1] - t0_raw + (t_raw[1] - t_raw[0])) / DAY
-    trim_days = 0.5 * float(params["trim"]["fraction"]) * n_days
-    days_raw = (t_raw - t0_raw) / DAY
     shown = segs[:N_SEGMENTS_SHOWN]
-    t_end = (shown[-1]["t"][-1] + shown[-1]["dt"] - t0_raw) / DAY
-
-    y_lim = 1.1 * max(
-        np.abs(s[ch]).max() for s in shown for ch in XYZ
-    )  # one scale, right column
-
-    fig, axes = plt.subplots(
-        3, 2, figsize=(16, 9), gridspec_kw=dict(wspace=0.24, hspace=0.10)
+    return dict(
+        t0_raw=t0_raw,
+        days_raw=(t_raw - t0_raw) / DAY,
+        tdi_raw=tdi_raw,
+        shown=shown,
+        n_days=n_days,
+        trim_days=0.5 * float(params["trim"]["fraction"]) * n_days,
+        t_end=(shown[-1]["t"][-1] + shown[-1]["dt"] - t0_raw) / DAY,
+        # one scale for every channel's conditioned panel
+        y_lim=1.1 * max(np.abs(s[ch]).max() for s in shown for ch in XYZ),
     )
-    for i, ch in enumerate(XYZ):
-        # Level-1 record in mHz: out-of-band readout noise fills the band.
-        ax = axes[i, 0]
-        tb, lo, hi, mean = envelope(days_raw, tdi_raw[ch] * 1e3, 4000)
-        ax.fill_between(tb, lo, hi, color="0.2", lw=0)
-        ax.plot(tb, mean, color="0.2", lw=0.8)
-        ax.set_ylabel(rf"${ch}$ [mHz]")
-        ax.set_xlim(0, n_days)
 
-        # Conditioned, tapered segments, the first N_SEGMENTS_SHOWN of them.
-        ax = axes[i, 1]
-        for s, col in zip(shown, SEG_COLOURS):
-            d = (s["t"] - t0_raw) / DAY
-            tb, lo, hi, _ = envelope(d, s[ch], 960)
-            ax.fill_between(tb, lo, hi, color=col, lw=0)
-        ax.axvspan(0, trim_days, color="C3", alpha=0.15, lw=0)
-        ax.set_xlim(0, t_end + 0.3)
-        ax.set_ylim(-y_lim, y_lim)
-        ax.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
-        fmt = ScalarFormatter(useMathText=True)
-        fmt.set_powerlimits((0, 0))
-        ax.yaxis.set_major_formatter(fmt)
-        ax.set_ylabel(rf"${ch}$ [$\Delta\nu/\nu_0$]")
-        if i < 2:
-            for a in axes[i]:
-                a.tick_params(labelbottom=False)
 
-    axes[0, 0].set_title("Instrumental noise (4 Hz)")
-    axes[0, 1].set_title("After post-processing (0.2 Hz)")
-    for ax in axes[-1]:
-        ax.set_xlabel("time [days]")
+def draw_time_row(ax_raw, ax_proc, ch: str, td: dict) -> None:
+    """One channel: the Level-1 record (left), the conditioned segments (right)."""
+    # Level-1 record in mHz: out-of-band readout noise fills the band.
+    tb, lo, hi, mean = envelope(td["days_raw"], td["tdi_raw"][ch] * 1e3, 4000)
+    ax_raw.fill_between(tb, lo, hi, color="0.2", lw=0)
+    ax_raw.plot(tb, mean, color="0.2", lw=0.8)
+    ax_raw.set_ylabel(rf"${ch}$ [mHz]")
+    ax_raw.set_xlim(0, td["n_days"])
+
+    # Conditioned, tapered segments, the first N_SEGMENTS_SHOWN of them.
+    for s, col in zip(td["shown"], SEG_COLOURS):
+        d = (s["t"] - td["t0_raw"]) / DAY
+        tb, lo, hi, _ = envelope(d, s[ch], 960)
+        ax_proc.fill_between(tb, lo, hi, color=col, lw=0)
+    ax_proc.axvspan(0, td["trim_days"], color="C3", alpha=0.15, lw=0)
+    ax_proc.set_xlim(0, td["t_end"] + 0.3)
+    ax_proc.set_ylim(-td["y_lim"], td["y_lim"])
+    ax_proc.xaxis.set_major_locator(MaxNLocator(nbins=6, integer=True))
+    fmt = ScalarFormatter(useMathText=True)
+    fmt.set_powerlimits((0, 0))
+    ax_proc.yaxis.set_major_formatter(fmt)
+    ax_proc.set_ylabel(rf"${ch}$ [$\Delta\nu/\nu_0$]")
+
+
+def segment_handles(td: dict) -> list[Patch]:
+    """Legend entries for the conditioned panels: the segments and the trim."""
     handles = [
         Patch(color=c, label=f"segment {k}")
-        for k, c in enumerate(SEG_COLOURS[: len(shown)])
+        for k, c in enumerate(SEG_COLOURS[: len(td["shown"])])
     ]
-    handles += [Patch(color="C3", alpha=0.15, label=f"trimmed ({trim_days:g} day)")]
-    fig.legend(
-        handles=handles,
-        loc="lower center",
-        bbox_to_anchor=(0.5, -0.02),
-        ncol=len(handles),
-        frameon=False,
-        handlelength=1.2,
-        columnspacing=1.6,
-    )
-    fig.savefig(FIG / "fig_pipeline_time.png")
-    plt.close(fig)
+    handles += [
+        Patch(color="C3", alpha=0.15, label=f"trimmed ({td['trim_days']:g} day)")
+    ]
+    return handles
 
 
-# ── figure 2: frequency domain ───────────────────────────────────────────────
+# ── frequency domain: data and the panels of one channel ─────────────────────
 
 
-def fig_freq(segment: int) -> None:
+def frequency_domain(segment: int) -> dict:
+    """Periodogram of one conditioned segment and the instrument covariance."""
     seg = load_segment(str(DATA_FILE), segment, SCIENCE_BAND)
     N, dt, t0 = seg.n_samples, seg.delta_t, seg.t0
 
@@ -227,68 +220,145 @@ def fig_freq(segment: int) -> None:
         s = (freq >= a) & (freq < b)
         print(f"  [{a:.1e}, {b:.1e}): {np.mean(P[s, 0] / np.real(C[s, 0, 0])):.3f}")
 
-    hp = float(seg.processing_kwargs["filter"]["highpass_cutoff"])
-    in_band = freq >= SCIENCE_BAND[0]
+    return dict(
+        segment=segment,
+        freq=freq,
+        P=P,
+        C=C,
+        hp=float(seg.processing_kwargs["filter"]["highpass_cutoff"]),
+        in_band=freq >= SCIENCE_BAND[0],
+    )
+
+
+def draw_full_band(ax, i: int, fd: dict, *, flow_label: bool) -> None:
+    """Channel ``i`` from F_LOW_PLOT to Nyquist: periodogram against SEGWO."""
+    freq, P, hp = fd["freq"], fd["P"], fd["hp"]
+    Cd = np.real(fd["C"][:, i, i])
+    ax.loglog(freq, P[:, i], color=GREY_DATA, lw=0.7, label="periodogram")
+    ax.loglog(freq, Cd, color="C0", lw=2.4, label="SEGWO")
+    ax.axvspan(F_LOW_PLOT, SCIENCE_BAND[0], color="C3", alpha=0.12, lw=0, zorder=0)
+    ax.axvline(hp, color="k", ls=":", lw=1.5)
+    ax.set_xlim(F_LOW_PLOT, SCIENCE_BAND[1])
+    y_lo = 0.2 * Cd.min()
+    ax.set_ylim(y_lo, 4 * max(Cd.max(), P[:, i].max()))
+    ax.set_ylabel(rf"$S_{{{XYZ[i]}}}$ [1/Hz]")
+    if flow_label:
+        ax.text(
+            hp * 1.2,
+            y_lo * 4,
+            rf"$f_{{\rm low}} = {hp * 1e6:.0f}\,\mu$Hz",
+            fontsize=18,
+            ha="left",
+            va="bottom",
+        )
+
+
+def draw_zooms(
+    fig, specs, i: int, fd: dict, *, titles: bool, xlabels: bool, ylabels: str
+) -> list:
+    """Channel ``i`` within ZOOM_HALF of each zero, the three sharing a y axis.
+
+    ``specs`` are the three SubplotSpecs to draw into, left to right.
+    ``ylabels`` is where the y tick labels go: "left" (first zoom) or "right"
+    (last zoom, clear of a full-band panel to the left).
+    """
+    freq, P = fd["freq"], fd["P"]
+    Cd = np.real(fd["C"][:, i, i])
+    centres = null_centres(
+        np.where(fd["in_band"], freq, np.nan), np.where(fd["in_band"], Cd, np.inf)
+    )
+    row = []
+    for c, j in enumerate(centres):
+        axz = fig.add_subplot(specs[c], sharey=row[0] if row else None)
+        row.append(axz)
+        s = (freq > freq[j] - ZOOM_HALF) & (freq < freq[j] + ZOOM_HALF)
+        fz = freq[s] * 1e3
+        axz.semilogy(fz, P[s, i], color=GREY_DATA, lw=0.8)
+        axz.semilogy(fz, Cd[s], color="C0", lw=2.4)
+        axz.xaxis.set_major_locator(MaxNLocator(3))
+        axz.set_xlim(fz[0], fz[-1])
+        if titles:
+            axz.set_title(f"{freq[j] * 1e3:.0f} mHz")
+        axz.tick_params(
+            labelleft=(ylabels == "left" and c == 0),
+            labelright=(ylabels == "right" and c == 2),
+        )
+        if xlabels:
+            axz.set_xlabel("f [mHz]")
+        else:
+            axz.tick_params(labelbottom=False)
+    row[0].set_ylim(0.2 * Cd[centres].min(), None)
+    return row
+
+
+def spectrum_handles() -> list[Line2D]:
+    return [
+        Line2D([], [], color=GREY_DATA, lw=1.5, label="periodogram"),
+        Line2D([], [], color="C0", lw=2.4, label="SEGWO"),
+    ]
+
+
+# ── figure 1: time domain ────────────────────────────────────────────────────
+
+
+def fig_time(td: dict) -> None:
+    fig, axes = plt.subplots(
+        3, 2, figsize=(16, 9), gridspec_kw=dict(wspace=0.24, hspace=0.10)
+    )
+    for i, ch in enumerate(XYZ):
+        draw_time_row(axes[i, 0], axes[i, 1], ch, td)
+        if i < 2:
+            for a in axes[i]:
+                a.tick_params(labelbottom=False)
+
+    axes[0, 0].set_title("Instrumental noise (4 Hz)")
+    axes[0, 1].set_title("After post-processing (0.2 Hz)")
+    for ax in axes[-1]:
+        ax.set_xlabel("time [days]")
+    handles = segment_handles(td)
+    fig.legend(
+        handles=handles,
+        loc="lower center",
+        bbox_to_anchor=(0.5, -0.02),
+        ncol=len(handles),
+        frameon=False,
+        handlelength=1.2,
+        columnspacing=1.6,
+    )
+    fig.savefig(FIG / "fig_pipeline_time.png")
+    plt.close(fig)
+
+
+# ── figure 2: frequency domain ───────────────────────────────────────────────
+
+
+def fig_freq(fd: dict) -> None:
     fig = plt.figure(figsize=(16, 9.5))
     outer = fig.add_gridspec(1, 2, width_ratios=[2.6, 3.0], wspace=0.13)
     gs_full = outer[0].subgridspec(3, 1, hspace=0.12)
     gs_zoom = outer[1].subgridspec(3, 3, wspace=0.08, hspace=0.12)
     ax_full = []
-    for i, ch in enumerate(XYZ):
+    for i in range(len(XYZ)):
         ax = fig.add_subplot(gs_full[i], sharex=ax_full[0] if ax_full else None)
         ax_full.append(ax)
-        Cd = np.real(C[:, i, i])
-        ax.loglog(freq, P[:, i], color=GREY_DATA, lw=0.7, label="periodogram")
-        ax.loglog(freq, Cd, color="C0", lw=2.4, label="SEGWO")
-        ax.axvspan(F_LOW_PLOT, SCIENCE_BAND[0], color="C3", alpha=0.12, lw=0, zorder=0)
-        ax.axvline(hp, color="k", ls=":", lw=1.5)
-        ax.set_xlim(F_LOW_PLOT, SCIENCE_BAND[1])
-        y_lo = 0.2 * Cd.min()
-        ax.set_ylim(y_lo, 4 * max(Cd.max(), P[:, i].max()))
-        ax.set_ylabel(rf"$S_{{{ch}}}$ [1/Hz]")
+        draw_full_band(ax, i, fd, flow_label=(i == 2))
         if i < 2:
             ax.tick_params(labelbottom=False)
-        else:
-            ax.text(
-                hp * 1.2,
-                y_lo * 4,
-                rf"$f_{{\rm low}} = {hp * 1e6:.0f}\,\mu$Hz",
-                fontsize=18,
-                ha="left",
-                va="bottom",
-            )
-
-        row = []
-        centres = null_centres(
-            np.where(in_band, freq, np.nan), np.where(in_band, Cd, np.inf)
+        # y tick labels on the right of the last zoom only, clear of the full-band panel
+        draw_zooms(
+            fig,
+            [gs_zoom[i, c] for c in range(3)],
+            i,
+            fd,
+            titles=(i == 0),
+            xlabels=(i == 2),
+            ylabels="right",
         )
-        for c, j in enumerate(centres):
-            axz = fig.add_subplot(gs_zoom[i, c], sharey=row[0] if row else None)
-            row.append(axz)
-            s = (freq > freq[j] - ZOOM_HALF) & (freq < freq[j] + ZOOM_HALF)
-            fz = freq[s] * 1e3
-            axz.semilogy(fz, P[s, i], color=GREY_DATA, lw=0.8)
-            axz.semilogy(fz, Cd[s], color="C0", lw=2.4)
-            axz.xaxis.set_major_locator(MaxNLocator(3))
-            axz.set_xlim(fz[0], fz[-1])
-            if i == 0:
-                axz.set_title(f"{freq[j] * 1e3:.0f} mHz")
-            # y tick labels on the right of the last zoom only, clear of the full-band panel
-            axz.tick_params(labelleft=False, labelright=(c == 2))
-            if i < 2:
-                axz.tick_params(labelbottom=False)
-            else:
-                axz.set_xlabel("f [mHz]")
-        row[0].set_ylim(0.2 * Cd[centres].min(), None)
 
-    ax_full[0].set_title(f"post-processed segment {segment}")
+    ax_full[0].set_title(f"post-processed segment {fd['segment']}")
     ax_full[-1].set_xlabel("f [Hz]")
-    handles = [
-        Line2D([], [], color=GREY_DATA, lw=1.5, label="periodogram"),
-        Line2D([], [], color="C0", lw=2.4, label="SEGWO"),
-    ]
     ax_full[0].legend(
-        handles=handles, loc="lower right", framealpha=0.95, handlelength=1.8
+        handles=spectrum_handles(), loc="lower right", framealpha=0.95, handlelength=1.8
     )
     fig.savefig(FIG / "fig_pipeline_freq.png")
     plt.close(fig)
@@ -298,10 +368,12 @@ def main(segment: int = 0) -> None:
     t = time.perf_counter()
     t0_raw, t_raw, tdi_raw = read_raw()
     segs, params = read_segments()
-    fig_time(t0_raw, t_raw, tdi_raw, segs, params)
-    print(f"time-domain figure: {time.perf_counter() - t:.0f} s")
+    td = time_domain(t0_raw, t_raw, tdi_raw, segs, params)
     del t_raw, tdi_raw
-    fig_freq(segment)
+    fig_time(td)
+    print(f"time-domain figure: {time.perf_counter() - t:.0f} s")
+    del td
+    fig_freq(frequency_domain(segment))
     print("figures written to", FIG)
 
 
