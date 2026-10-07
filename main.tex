@@ -423,12 +423,12 @@ At the zeros of the transfer the post-processing steps applied to the timeseries
 
 Finally, we give a few words on the use of the $T$ channel for post-processing diagnostics. For unequal arms it is neither signal-free nor noise-orthogonal to $A$ and $E$, and it is not treated specially in the likelihood, but it is by far the most sensitive of the six channels $\{X,Y,Z\}$ and $\{A,E,T\}$ to what the conditioning has done to the data at low frequency. An artefact of the filters, the taper or the decimation that is visually unimpactful $X$, $Y$, $Z$ appears in $T$ as excess power at a few $\times 10^{-4}\Hz$, and we have used it throughout as a diagnostic of the conditioning.
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{figures/paper/fig_response.png}
-    \caption{The conditioning in the frequency domain. \emph{Left}: the response of the zero-phase Butterworth band-pass, $|H_{\rm bw}|^{4}$ (blue), of the anti-alias FIR, $|H_{\rm fir}|^{2}$ (orange), and their product $R(f)$ of Eq.~\eqref{eq:response} (black), in PSD units at the L1 rate, with the analysis band shaded and the Nyquist frequency of the decimated data marked. The high-pass corner rolls off the bottom of the band, below \SI{0.2}{mHz}; the anti-alias transition band is the top of it. \emph{Right}: the power folded into the band by the decimation, Eq.~\eqref{eq:alias_fold}, relative to the filtered direct term, for the $X$ channel at the injected spectra. It exceeds the direct term only at the bottoms of the \SI{60}{} and \SI{90}{mHz} zeros, by up to seven and four orders of magnitude, and approaches it at the top of the band, where the transition band of the FIR is mirrored onto itself; below \SI{20}{mHz} it is at the level of round-off. Produced by \srclink{fig_response.py}.}
-    \label{fig:preprocessing}
-\end{figure*}
+% \begin{figure*}[t]
+%     \centering
+%     \includegraphics[width=\textwidth]{figures/paper/fig_response.png}
+%     \caption{The conditioning in the frequency domain. \emph{Left}: the response of the zero-phase Butterworth band-pass, $|H_{\rm bw}|^{4}$ (blue), of the anti-alias FIR, $|H_{\rm fir}|^{2}$ (orange), and their product $R(f)$ of Eq.~\eqref{eq:response} (black), in PSD units at the L1 rate, with the analysis band shaded and the Nyquist frequency of the decimated data marked. The high-pass corner rolls off the bottom of the band, below \SI{0.2}{mHz}; the anti-alias transition band is the top of it. \emph{Right}: the power folded into the band by the decimation, Eq.~\eqref{eq:alias_fold}, relative to the filtered direct term, for the $X$ channel at the injected spectra. It exceeds the direct term only at the bottoms of the \SI{60}{} and \SI{90}{mHz} zeros, by up to seven and four orders of magnitude, and approaches it at the top of the band, where the transition band of the FIR is mirrored onto itself; below \SI{20}{mHz} it is at the level of round-off. Produced by \srclink{fig_response.py}.}
+%     \label{fig:preprocessing}
+% \end{figure*}
 
 %%%%%%%%%%%%% ------------------- %%%%%%%%%%%%
 \section{Noise Inference Engine}\label{sec:modelled}\label{sec:missing_data_section}
