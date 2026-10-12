@@ -113,8 +113,8 @@ def draw_channel(ax, f, P, band, mle_data, mle_inst, lw=2.0):
 CHANNEL_LABELS = [
     "periodogram",
     "MCMC, median and 90% band",
-    r"MLE: $\boldsymbol{\Sigma}_{\rm data}$",
-    r"MLE: $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
+    r"MLE: $\bar{\boldsymbol{\Sigma}}_{\rm data}$",
+    r"MLE: $\bar{\boldsymbol{\Sigma}}_{\mathrm{inst}}$",
 ]
 
 

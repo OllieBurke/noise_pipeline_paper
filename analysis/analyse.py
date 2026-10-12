@@ -175,7 +175,7 @@ def main(segment: int = 0) -> None:
             color="C0",
             alpha=0.35,
             lw=0,
-            label="instrument $\\mathbf{\\Sigma}_{\\mathrm{inst}}$, 90% band",
+            label="instrument $\\bar{\\mathbf{\\Sigma}}_{\\mathrm{inst}}$, 90% band",
         )
         ax.loglog(freq, di[i50, :, ch], color="C0", lw=0.8)
         ax.set_ylabel(f"$S_{XYZ[ch]}$ [Hz$^{{-1}}$]")
@@ -236,7 +236,7 @@ def main(segment: int = 0) -> None:
             re_i[i50, :, row],
             color="C0",
             lw=0.7,
-            label="instrument $\\mathbf{\\Sigma}_{\\mathrm{inst}}$, median",
+            label="instrument $\\bar{\\mathbf{\\Sigma}}_{\\mathrm{inst}}$, median",
         )
         ax.set_xscale("log")
         ax.set_yscale("symlog", linthresh=1e-42)

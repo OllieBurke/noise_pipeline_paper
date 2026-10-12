@@ -163,14 +163,14 @@ def fig_mle_spectra(S, x0, x_single, x_zoom) -> None:
         C_data,
         color="C3",
         lw=2.2,
-        label=r"zoom scheme, $\boldsymbol{\Sigma}_{\rm data}$",
+        label=r"zoom scheme, $\bar{\boldsymbol{\Sigma}}_{\rm data}$",
     )
     ax.loglog(
         freq,
         C_inst,
         color="C0",
         lw=2.2,
-        label=r"instrument covariance $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
+        label=r"instrument covariance $\bar{\boldsymbol{\Sigma}}_{\mathrm{inst}}$",
     )
     ax.set_ylim(1e-46, 1e-36)
     ax.set_ylabel(r"$S_X$ [Hz$^{-1}$]", fontsize=F["label"])

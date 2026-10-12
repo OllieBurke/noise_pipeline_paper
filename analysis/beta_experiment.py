@@ -294,7 +294,7 @@ def draw_beta_row(axes, res: list[dict], spec: dict) -> None:
             color="C3",
             lw=2.4,
             ls="--",
-            label=r"data model $\boldsymbol{\Sigma}_{\rm data}$",
+            label=r"data model $\bar{\boldsymbol{\Sigma}}_{\rm data}$",
         )
         ax.plot(
             f[sel] * scale,
@@ -302,7 +302,7 @@ def draw_beta_row(axes, res: list[dict], spec: dict) -> None:
             color="C0",
             lw=2.4,
             ls="--",
-            label=r"instrument covariance $\boldsymbol{\Sigma}_{\mathrm{inst}}$",
+            label=r"instrument covariance $\bar{\boldsymbol{\Sigma}}_{\mathrm{inst}}$",
         )
         ax.set_yscale("log")
         ax.set_ylim(y_lo, y_hi)
