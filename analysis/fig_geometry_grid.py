@@ -22,8 +22,8 @@ from common import FIG, OUT
 
 matplotlib.use("Agg")
 
-ROWS = ["t_0", "t_mid", "2", "4", "8", "16", "32"]
-ROW_LABELS = ["frozen, $t_0$", "frozen, $t_{\\rm mid}$", "2", "4", "8", "16", "32"]
+ROWS = ["t_mid", "2", "4", "8", "16", "32"]
+ROW_LABELS = ["frozen, $t_{\\rm mid}$", "2", "4", "8", "16", "32"]
 
 
 def main() -> None:
@@ -50,7 +50,7 @@ def main() -> None:
             txt = (f"{v:.0f}" if v >= 100 else f"{v:.2g}") if v >= 0.01 else (f"{v:.1g}" if v >= 1e-3 else "<10$^{-3}$")
             ax.text(lt[j], i, txt, ha="center", va="center", fontsize=8,
                     color="white" if v > 0.3 else "black")
-    ax.axhline(1.5, color="k", lw=0.8)
+    ax.axhline(0.5, color="k", lw=0.8)
     ax.set_xticks(lt); ax.set_xticklabels([f"{t:g}" for t in T])
     ax.set_yticks(range(len(ROWS))); ax.set_yticklabels(ROW_LABELS)
     ax.set_xlabel("segment length $T$ [days]")
