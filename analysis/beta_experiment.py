@@ -7,7 +7,8 @@ and compares segment 0 of the two files: the FIR response, the T-channel
 periodogram against the data model and the instrument covariance at the injected
 spectra, the fraction of aliased power in T, and the whitened residual per band.
 
-Outputs ``paper/output/beta_experiment.json`` and ``paper/figures/fig_T_beta.png``.
+Outputs ``paper/output/beta_experiment.json``; the two comparison rows of the
+paper's Fig. 1 are drawn from ``analyse`` by ``fig_conditioning.py``.
 
 Usage: ``.venv/bin/python paper/beta_experiment.py``
 """
@@ -27,7 +28,6 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from common import (
     DATA_FILES,
-    FIG,
     N_LTT_EPOCHS,
     OUT,
     ROOT,
@@ -225,19 +225,6 @@ def main() -> None:
             f"| whole band {r['q'].mean():.3f}",
         )
     save_json(OUT / "beta_experiment.json", summary)
-
-    # ── figure: top, T at the low-frequency edge; bottom, X at the 60 mHz zero ──
-    # where the fill moves to. Each row shares one vertical scale.
-    fig, axes = plt.subplots(
-        2, 2, figsize=(16, 12), gridspec_kw=dict(wspace=0.08, hspace=0.28)
-    )
-    for row, spec in enumerate(beta_rows(res)):
-        draw_beta_row(axes[row], res, spec)
-    axes[0, 0].legend(loc="lower right")
-    fig.savefig(FIG / "fig_T_beta.png")
-    plt.close(fig)
-    print("written", FIG / "fig_T_beta.png")
-
 
 # ── the two rows of the figure, also drawn by fig_conditioning.py ────────────
 

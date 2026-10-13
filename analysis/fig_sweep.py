@@ -7,9 +7,7 @@ Reads ``paper/output/mle_segment{0..3}.npz`` and writes
     segment by segment;
 (b) the frequency of the first zero of the X transfer in each segment's
     instrument covariance against c/(4 L̄) from the stored light travel times;
-(c) wall time of the single start and of the zoom scheme per segment;
-(d) the instrument covariance of X at the zoom maximum of each segment around
-    the three zeros, i.e. what ``get_XYZ_cov`` would return at each epoch.
+(c) wall time of the single start and of the zoom scheme per segment.
 
 Usage: ``.venv/bin/python paper/fig_sweep.py``
 """
@@ -134,30 +132,6 @@ def main() -> None:
     ax.legend(fontsize=7)
     ax.set_title("cost per segment", fontsize=9)
     fig.savefig(FIG / "fig_sweep.png")
-    plt.close(fig)
-
-    # (d) instrument covariance around the zeros at the four epochs (separate small figure)
-    fig, axes = plt.subplots(1, 3, figsize=(11, 3.2))
-    for k, s in enumerate(SEGMENTS):
-        S = setups[s]
-        C = np.real(
-            np.asarray(S.model.unwindowed(S.freq, runs[s]["npz"]["x_zoom20"]))[:, 0, 0]
-        )
-        for ax, f0 in zip(axes, (0.03, 0.06, 0.09)):
-            sel = (S.freq > f0 - 0.0006) & (S.freq < f0 + 0.0006)
-            ax.semilogy(
-                S.freq[sel] * 1e3,
-                C[sel],
-                color=f"C{k}",
-                lw=1.0,
-                label=f"day {days[k]:.0f}",
-            )
-    for ax, f0 in zip(axes, (30, 60, 90)):
-        ax.set_xlabel("f [mHz]")
-        ax.set_title(f"$[\\bar{{\\mathbf{{\\Sigma}}}}_{{\\mathrm{{inst}}}}]_{{XX}}$ near {f0} mHz", fontsize=9)
-    axes[0].set_ylabel("PSD [Hz$^{-1}$]")
-    axes[0].legend(fontsize=7)
-    fig.savefig(FIG / "fig_sweep_zeros.png")
     plt.close(fig)
 
     summary = dict(

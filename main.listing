@@ -1,2 +1,0 @@
-lisa-noise-verify --config run.yaml --segment k \
-                  --output segment_k.png

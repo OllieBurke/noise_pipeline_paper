@@ -1,10 +1,9 @@
 """Figures that need only the MLE output of ``run_mle.py`` (no chain).
 
 - ``paper/figures/fig_model_ingredients.png``  seed spectra, knots, ghosts, a prior draw
-- ``paper/figures/fig_mle_spectra.png``        single start and zoom against the injected spectra
 - ``paper/figures/fig_whiteness.png``          whitened residual: distribution, QQ, band means
 
-``analyse.py`` regenerates the last two once the chain exists (adding the MAP sample).
+``analyse.py`` regenerates the whiteness figure once the chain exists.
 
 Usage: ``.venv/bin/python paper/fig_mle_only.py [segment]``
 """
@@ -20,7 +19,6 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.ticker import MaxNLocator  # noqa: E402
 
 from analyse import whiteness_tests  # noqa: E402
 from common import FIG, OUT, SEED, save_json, setup  # noqa: E402
@@ -112,99 +110,6 @@ def fig_ingredients(S) -> None:
     plt.close(fig)
 
 
-def fig_mle_spectra(S, x0, x_single, x_zoom) -> None:
-    """Full-page 2x2: the two recovered spectra (top) and the X-channel fit at the
-    zoom maximum, over the band and within 4 mHz of each zero (bottom).
-    Sized for the full text width: 20 pt here prints at about 10 pt."""
-    F = dict(label=20, tick=16, legend=15, title=18)
-    fgrid = np.geomspace(S.freq[0], S.freq[-1], 600)
-    fig = plt.figure(figsize=(14, 12))
-    outer = fig.add_gridspec(2, 2, hspace=0.28, wspace=0.22)
-
-    # ── top row: test-mass and readout spectra ──────────────────────────────
-    for c, (comp, unit) in enumerate(
-        (
-            ("tma", r"$S_{\rm tm}$ [m$^2$ s$^{-4}$ Hz$^{-1}$]"),
-            ("oms", r"$S_{\rm oms}$ [m$^2$ Hz$^{-1}$]"),
-        )
-    ):
-        sl = slice(0, S.n_free_tma) if comp == "tma" else slice(S.n_free_tma, None)
-        S0, Ss, Sz = (S.spectrum(comp, x[sl], fgrid) for x in (x0, x_single, x_zoom))
-        ax = fig.add_subplot(outer[0, c])
-        ax.loglog(fgrid, S0, "k", lw=3.0, label="injected (seed)")
-        ax.loglog(fgrid, Ss, color="C0", lw=2.0, label="single start MLE")
-        ax.loglog(
-            fgrid,
-            Sz,
-            color="C3",
-            lw=2.0,
-            ls="--",
-            label=r"zoom scheme MLE, $\pm10$ in $\log_{10}$",
-        )
-        ax.plot(S.knot_f[sl], 10 ** x_zoom[sl], "o", color="C3", ms=8)
-        ax.set_ylabel(unit, fontsize=F["label"])
-        ax.set_xlabel("f [Hz]", fontsize=F["label"])
-        ax.tick_params(labelsize=F["tick"])
-        ax.set_title(
-            "test-mass acceleration (TM)" if c == 0 else "readout (OMS)",
-            fontsize=F["title"],
-        )
-        if c == 0:
-            ax.legend(fontsize=F["legend"], loc="upper center")
-
-    # ── bottom row: the X channel at the zoom maximum ───────────────────────
-    freq, P = S.freq, S.periodogram()[:, 0]
-    C_data = np.real(np.asarray(S.model(freq, x_zoom))[:, 0, 0])
-    C_inst = np.real(np.asarray(S.model.unwindowed(freq, x_zoom))[:, 0, 0])
-    ax = fig.add_subplot(outer[1, 0])
-    ax.loglog(freq, P, color="0.65", lw=0.5, label="periodogram")
-    ax.loglog(
-        freq,
-        C_data,
-        color="C3",
-        lw=2.2,
-        label=r"zoom scheme, $\bar{\boldsymbol{\Sigma}}_{\rm data}$",
-    )
-    ax.loglog(
-        freq,
-        C_inst,
-        color="C0",
-        lw=2.2,
-        label=r"instrument covariance $\bar{\boldsymbol{\Sigma}}_{\mathrm{inst}}$",
-    )
-    ax.set_ylim(1e-46, 1e-36)
-    ax.set_ylabel(r"$S_X$ [Hz$^{-1}$]", fontsize=F["label"])
-    ax.set_xlabel("f [Hz]", fontsize=F["label"])
-    ax.tick_params(labelsize=F["tick"])
-    ax.set_title(r"TDI $X$ at the zoom maximum", fontsize=F["title"])
-    ax.legend(fontsize=F["legend"], loc="upper left")
-
-    centres = S.null_centres(np.asarray(S.model.unwindowed(freq, x_zoom)))
-    inner = outer[1, 1].subgridspec(1, 3, wspace=0.08)
-    lo = 0.3 * min(C_inst[j] for j in centres)
-    hi = 3 * max(
-        C_data[(freq > freq[j] - 0.004) & (freq < freq[j] + 0.004)].max()
-        for j in centres
-    )
-    for col, j in enumerate(centres):
-        axz = fig.add_subplot(inner[0, col])
-        s = (freq > freq[j] - 0.004) & (freq < freq[j] + 0.004)
-        fz = freq[s] * 1e3
-        axz.semilogy(fz, P[s], color="0.65", lw=0.6)
-        axz.semilogy(fz, C_data[s], color="C3", lw=2.2)
-        axz.semilogy(fz, C_inst[s], color="C0", lw=2.2)
-        axz.set_ylim(lo, hi)
-        axz.set_xlim(fz[0], fz[-1])
-        axz.xaxis.set_major_locator(MaxNLocator(3))
-        axz.set_title(f"{freq[j] * 1e3:.0f} mHz", fontsize=F["title"])
-        axz.tick_params(labelsize=F["tick"], labelleft=(col == 0))
-        axz.set_xlabel("f [mHz]", fontsize=F["label"])
-        if col == 0:
-            axz.set_ylabel(r"$S_X$ [Hz$^{-1}$]", fontsize=F["label"])
-    fig.savefig(FIG / "fig_mle_spectra.png")
-    plt.close(fig)
-
-
 def fig_whiteness(S, q_inj, q_zoom) -> None:
     """One panel, single-column: the distribution of the whitened residual at the
     zoom maximum against the Gamma(3, 1) law. Sized so 20 pt prints at ~10 pt."""
@@ -245,7 +150,6 @@ def main(segment: int = 0) -> None:
     mle = np.load(OUT / f"mle_segment{segment}.npz")
     x0, x_single, x_zoom = mle["x0"], mle["x_single"], mle["x_zoom20"]
     fig_ingredients(S)
-    fig_mle_spectra(S, x0, x_single, x_zoom)
     q = {
         k: S.whitened(S.model(S.freq, x))
         for k, x in (("injected", x0), ("single", x_single), ("zoom", x_zoom))

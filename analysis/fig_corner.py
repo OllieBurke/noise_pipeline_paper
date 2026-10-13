@@ -4,7 +4,6 @@ Every axis is the departure of a knot value from the injected one, in decades
 (log10 of the spectrum at the knot, in requirement units, minus the seed), so the
 truth sits at zero on every panel.
 
-- ``paper/figures/fig_corner_all.png``  all seventeen knots, cross-correlations included
 - ``paper/figures/fig_corner_tm.png``   the nine test-mass knots
 - ``paper/figures/fig_corner_oms.png``  the eight readout knots
 
@@ -96,7 +95,6 @@ def make_corner(dev, labels, path, big: bool):
 
 def main(segment: int = 0) -> None:
     dev, labels, n_tm = load(segment)
-    make_corner(dev, labels, FIG / "fig_corner_all.png", big=True)
     make_corner(dev[:, :n_tm], labels[:n_tm], FIG / "fig_corner_tm.png", big=False)
     make_corner(dev[:, n_tm:], labels[n_tm:], FIG / "fig_corner_oms.png", big=False)
     sd = dev.std(axis=0)

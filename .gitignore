@@ -243,3 +243,10 @@ analysis/output*/*.log
 analysis/output*/*.pid
 analysis/output*/mcmc_segment*.npz
 notebooks/.ipynb_checkpoints/
+
+# paper build and session clutter
+.DS_Store
+main.listing
+mainNotes.bib
+figures/paper_beta5/
+analysis/output*/*.pkl

@@ -2,8 +2,6 @@
 
 Reads ``paper/output/mle_segment{k}.npz`` and ``mcmc_segment{k}.npz`` and writes
 
-- ``paper/figures/fig_mle_spectra.png``   recovered spectra: single start, zoom, injected
-- ``paper/figures/fig_mcmc_bands_xyz.png`` XYZ auto-spectra with posterior bands (+ zooms)
 - ``paper/figures/fig_mcmc_bands_csd.png`` cross-spectra (real parts) with posterior bands
 - ``paper/figures/fig_mle_vs_mcmc.png``    per-knot MLE vs posterior
 - ``paper/figures/fig_whiteness.png``      whitened residual: distribution, QQ, band means
@@ -144,66 +142,10 @@ def main(segment: int = 0) -> None:
     i05, i16, i50, i84, i95 = (pct.index(p) for p in (5.0, 16.0, 50.0, 84.0, 95.0))
     analysis: dict = dict(segment=segment)
 
-    # ── 1. spectra: injected, single start, zoom (shared with fig_mle_only) ──
-    from fig_mle_only import fig_mle_spectra
-
-    fig_mle_spectra(S, x0, x_single, x_zoom)
-
-    # ── 2. posterior bands, XYZ auto-spectra ────────────────────────────────
-    dd, di = mc["diag_data"], mc["diag_inst"]
+    # ── 1. the zeros of the transfer at the zoom maximum ────────────────────
     C_inst_zoom = np.asarray(S.model.unwindowed(freq, x_zoom))
     centres = S.null_centres(C_inst_zoom)
-    fig = plt.figure(figsize=(11, 8.5))
-    gs = fig.add_gridspec(3, 4, width_ratios=[2.2, 1, 1, 1], hspace=0.35, wspace=0.3)
-    for ch in range(3):
-        ax = fig.add_subplot(gs[ch, 0])
-        ax.loglog(freq, P[:, ch], color="0.8", lw=0.3)
-        ax.fill_between(
-            freq,
-            dd[i05, :, ch],
-            dd[i95, :, ch],
-            color="C3",
-            alpha=0.35,
-            lw=0,
-            label="data model, 90% band",
-        )
-        ax.loglog(freq, dd[i50, :, ch], color="C3", lw=0.8, label="data model, median")
-        ax.fill_between(
-            freq,
-            di[i05, :, ch],
-            di[i95, :, ch],
-            color="C0",
-            alpha=0.35,
-            lw=0,
-            label="instrument $\\bar{\\mathbf{\\Sigma}}_{\\mathrm{inst}}$, 90% band",
-        )
-        ax.loglog(freq, di[i50, :, ch], color="C0", lw=0.8)
-        ax.set_ylabel(f"$S_{XYZ[ch]}$ [Hz$^{{-1}}$]")
-        ax.set_ylim(1e-46, 1e-36)
-        if ch == 0:
-            ax.legend(fontsize=7, loc="upper left")
-        if ch == 2:
-            ax.set_xlabel("f [Hz]")
-        for col, j in enumerate(centres):
-            axz = fig.add_subplot(gs[ch, col + 1])
-            s = (freq > freq[j] - 0.004) & (freq < freq[j] + 0.004)
-            axz.semilogy(freq[s], P[s, ch], color="0.8", lw=0.4)
-            axz.fill_between(
-                freq[s], dd[i05, s, ch], dd[i95, s, ch], color="C3", alpha=0.4, lw=0
-            )
-            axz.semilogy(freq[s], dd[i50, s, ch], color="C3", lw=0.9)
-            axz.fill_between(
-                freq[s], di[i05, s, ch], di[i95, s, ch], color="C0", alpha=0.4, lw=0
-            )
-            axz.semilogy(freq[s], di[i50, s, ch], color="C0", lw=0.8)
-            axz.set_title(f"{XYZ[ch]}: {freq[j] * 1e3:.1f} mHz", fontsize=8)
-            axz.tick_params(labelsize=7)
-            if ch == 2:
-                axz.set_xlabel("f [Hz]", fontsize=8)
-    fig.savefig(FIG / "fig_mcmc_bands_xyz.png")
-    plt.close(fig)
-
-    # ── 3. posterior bands, cross-spectra (real parts, 41-bin averaged data) ─
+    # ── 2. posterior bands, cross-spectra (real parts, 41-bin averaged data) ─
     re_d, re_i = mc["csd_data_re"], mc["csd_inst_re"]
     n_avg = 41
     box = np.ones(n_avg) / n_avg
@@ -279,7 +221,7 @@ def main(segment: int = 0) -> None:
     fig.savefig(FIG / "fig_mcmc_bands_csd.png")
     plt.close(fig)
 
-    # ── 4. MLE against the posterior, knot by knot ──────────────────────────
+    # ── 3. MLE against the posterior, knot by knot ──────────────────────────
     ndim = S.ndim
     q16, q50, q84 = np.percentile(samples, [16, 50, 84], axis=0)
     fig, ax = plt.subplots(figsize=(9, 3.6))
@@ -312,7 +254,7 @@ def main(segment: int = 0) -> None:
     fig.savefig(FIG / "fig_mle_vs_mcmc.png")
     plt.close(fig)
 
-    # ── 5. whiteness of the whitened residual ───────────────────────────────
+    # ── 4. whiteness of the whitened residual ───────────────────────────────
     C_map = np.asarray(S.model(freq, x_map))
     C_zoom = np.asarray(S.model(freq, x_zoom))
     C_single = np.asarray(S.model(freq, x_single))
@@ -356,7 +298,7 @@ def main(segment: int = 0) -> None:
 
     fig_whiteness(S, q["injected"], q["zoom"])
 
-    # ── 6. numbers and LaTeX rows ───────────────────────────────────────────
+    # ── 5. numbers and LaTeX rows ───────────────────────────────────────────
     import json
 
     mle_js = json.loads((OUT / f"mle_segment{segment}.json").read_text())
