@@ -508,38 +508,33 @@ Notice that this averaging scheme is independent of the noise parameters, so onl
 
 \begin{table*}[t]
 \centering
-\caption{Mean whitened residual $q_j$ at the injected spectra on segment 0, with the full data model of Eq.~\eqref{eq:data_model_cov} throughout and only the geometry of the kernels varied: frozen at the segment start $t_0$, frozen at its midpoint $t_{\rm mid}$, or averaged over $n_e$ epochs [Eq.~\eqref{eq:averaged_kernels}]. Bands and zeros as in Table~\ref{tab:stages}; the three rows of $\pm 3$ bins are the bottom of each zero. A correct covariance gives $3$; the last column is the standard error of the band mean. Below the residuals: the log-likelihood of the injected spectra relative to $n_e = 16$, the set-up time of the model, which evaluates the kernels once per epoch, and the cost of a likelihood call, which does not depend on $n_e$. Produced by \srclink{geometry_table.py}.}
+\caption{Mean whitened residual $q_j$ at the injected spectra on segment 0, with the full data model of Eq.~\eqref{eq:data_model_cov} throughout and only the geometry of the kernels varied: frozen at the midpoint of the segment $t_{\rm mid}$, or averaged over $n_e$ epochs [Eq.~\eqref{eq:averaged_kernels}]. Bands and zeros as in Table~\ref{tab:stages}. A correct covariance gives $3$; the last column is the standard error of the band mean. Below the residuals: the log-likelihood of the injected spectra relative to $n_e = 16$, the set-up time of the model, which evaluates the kernels once per epoch, and the cost of a likelihood call, which does not depend on $n_e$. Produced by \srclink{geometry_table.py}.}
 \label{tab:geometry}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lrrrrrrrrr@{}}
+\begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
- & \multicolumn{2}{c}{frozen} & \multicolumn{6}{c}{averaged over $n_e$ epochs} & \\
-\cmidrule(lr){2-3}\cmidrule(lr){4-9}
-band [Hz] & $t_0$ & $t_{\rm mid}$ & $2$ & $4$ & $6$ & $8$ & $10$ & $16$ & std.\ error \\
+ & frozen & \multicolumn{6}{c}{averaged over $n_e$ epochs} & \\
+\cmidrule(lr){2-2}\cmidrule(lr){3-8}
+band [Hz] & $t_{\rm mid}$ & $2$ & $4$ & $6$ & $8$ & $10$ & $16$ & std.\ error \\
 \midrule
-$10^{-4}$--$10^{-1}$, all bins & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 0.007 \\
+$10^{-4}$--$10^{-3}$ & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 0.07 \\
+$10^{-3}$--$10^{-2}$ & 3.01 & 3.01 & 3.01 & 3.01 & 3.01 & 3.01 & 3.01 & 0.02 \\
+$10^{-2}$--$3\times10^{-2}$ & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 0.02 \\
+$3$--$5\times10^{-2}$ & 3.00 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 0.02 \\
+$5$--$6\times10^{-2}$ & 2.97 & 2.97 & 2.97 & 2.97 & 2.97 & 2.97 & 2.97 & 0.02 \\
+$6$--$7\times10^{-2}$ & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 0.02 \\
+$7$--$8\times10^{-2}$ & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 0.02 \\
+$8$--$9\times10^{-2}$ & 2.98 & 2.98 & 2.98 & 2.98 & 2.98 & 2.98 & 2.98 & 0.02 \\
+$9\times10^{-2}$--$10^{-1}$ & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 0.02 \\
 \midrule
-$10^{-4}$--$10^{-3}$ & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 0.07 \\
-$10^{-3}$--$10^{-2}$ & 3.00 & 3.01 & 3.01 & 3.01 & 3.01 & 3.01 & 3.01 & 3.01 & 0.02 \\
-$10^{-2}$--$3\times10^{-2}$ & 3.02 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 3.00 & 0.02 \\
-$3$--$5\times10^{-2}$ & 2.99 & 3.00 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 0.02 \\
-$5$--$6\times10^{-2}$ & 3.00 & 2.97 & 2.97 & 2.97 & 2.97 & 2.97 & 2.97 & 2.97 & 0.02 \\
-$6$--$7\times10^{-2}$ & 2.99 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 0.02 \\
-$7$--$8\times10^{-2}$ & 2.98 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 2.99 & 0.02 \\
-$8$--$9\times10^{-2}$ & 3.01 & 2.98 & 2.98 & 2.98 & 2.98 & 2.98 & 2.98 & 2.98 & 0.02 \\
-$9\times10^{-2}$--$10^{-1}$ & 3.01 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 3.02 & 0.02 \\
+\SI{30}{mHz} zero, $\pm 20$ bins & 4.07 & 3.42 & 3.35 & 3.33 & 3.33 & 3.33 & 3.33 & 0.27 \\
+\SI{60}{mHz} zero, $\pm 20$ bins & 2.66 & 2.66 & 2.66 & 2.66 & 2.66 & 2.66 & 2.66 & 0.27 \\
+\SI{90}{mHz} zero, $\pm 20$ bins & 3.21 & 3.21 & 3.21 & 3.21 & 3.21 & 3.21 & 3.21 & 0.27 \\
 \midrule
-\SI{30}{mHz} zero, $\pm 20$ bins & 7.12 & 4.07 & 3.42 & 3.35 & 3.33 & 3.33 & 3.33 & 3.33 & 0.27 \\
-\SI{60}{mHz} zero, $\pm 20$ bins & 2.67 & 2.66 & 2.66 & 2.66 & 2.66 & 2.66 & 2.66 & 2.66 & 0.27 \\
-\SI{90}{mHz} zero, $\pm 20$ bins & 3.25 & 3.21 & 3.21 & 3.21 & 3.21 & 3.21 & 3.21 & 3.21 & 0.27 \\
-\SI{30}{mHz} zero, $\pm 3$ bins & 10.1 & 4.84 & 3.32 & 3.13 & 3.10 & 3.09 & 3.09 & 3.08 & 0.65 \\
-\SI{60}{mHz} zero, $\pm 3$ bins & 2.35 & 2.34 & 2.34 & 2.34 & 2.34 & 2.34 & 2.34 & 2.34 & 0.65 \\
-\SI{90}{mHz} zero, $\pm 3$ bins & 3.63 & 3.58 & 3.58 & 3.58 & 3.58 & 3.58 & 3.58 & 3.58 & 0.65 \\
-\midrule
-$\Delta\ln\mathcal{L}$ at the injected spectra [nats] & $-169$ & $-10.4$ & $+0.15$ & $+0.08$ & $+0.03$ & $+0.02$ & $+0.01$ & $0$ & \\
-set-up [s] & 9 & 7 & 10 & 18 & 25 & 33 & 41 & 64 & \\
-likelihood call [ms] & 3.4 & 2.8 & 2.9 & 2.9 & 2.9 & 3.0 & 2.9 & 3.0 & \\
+$\Delta\ln\mathcal{L}$ at the injected spectra [nats] & $-10.4$ & $+0.15$ & $+0.08$ & $+0.03$ & $+0.02$ & $+0.01$ & $0$ & \\
+set-up [s] & 7 & 10 & 18 & 25 & 33 & 41 & 64 & \\
+likelihood call [ms] & 2.8 & 2.9 & 2.9 & 2.9 & 3.0 & 2.9 & 3.0 & \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -618,7 +613,7 @@ so that $q_j$ is the sum of the squared moduli of three independent standard com
 % A wrong covariance moves the mean: if the model has too little power by a factor $a$ along one whitened direction, that direction contributes $a$ instead of $1$ to $\mathbb{E}[q]$, which is why the band means of Table~\ref{tab:stages} run to $10^{5}$ where the model lacks an ingredient and return to $3$ once it has them all; and the mean over $n$ bins scatters about $3$ with standard error $\sqrt{3/n}$, the last column of that table. Two remarks on the assumptions. The independence across bins is the Whittle approximation, which the taper perturbs through the correlations that Eq.~\eqref{eq:windowed_diag} discards, and Sec.~\ref{subsec:results_whiteness} measures how small they are; and the bins at zero and at the Nyquist frequency are real rather than complex and would follow a Gamma law of shape $3/2$, but neither lies in the analysis band. The law is exact for a known covariance; with fitted knots in its place it holds to the extent that the fit does not overfit, which the same statistic checks in Sec.~\ref{subsec:results_whiteness}. 
 The whole model is checked against the simulated data at the injected spectra, which are known, through this residual $q_j$ for each band of frequency (Table~\ref{tab:stages}). The instrument covariance alone, with the geometry averaged neglecting the additional conditioning corrections leaves a residual three per cent below $\mathbb{E}[q_j] = 3$ for all frequencies $f \in (10^{-4},5\cdot 10^{-2})$. There is an improvement once the features of the window are incorporated into the covariance matrix in this regime of frequencies. At higher frequencies the data is no longer represented by the instrumental covariance since power is leaked into the high frequency spectrum due to the filtering, decimation and tapering procedure. The tapering and filtering procedures are additionally insufficient to model this leakage effect. The response lowers the model where the fold adds power, so adding $R$ alone raises the residual at the top of the band. Including the aliased matrix $\bA$ fully corrects for these features, yielding a covariance matrix that is perfectly consistent with the underlying data stream. The right-hand block of the table repeats the exercise for the $\beta = 5$ conditioning, where the aliased power sits at low frequency instead. Only once the aliasing term is included do we find that  $\mathbb{E}[q_j]$ back to $3$, over the low frequency band, whereas at high frequency $\bA$ matters only around the zeros of the transfer function. 
 
-In a similar fashion, we can use this whitening procedure to test whether or not the averaged TDI responses carefully model the drift of the bins around the zeros. Table~\ref{tab:geometry} demonstrates this for two fixed epoch times $\{t_0, t_\text{mid}\}$ and when averaging over $n_e$ epochs with $n_e \in [2,16]$. What is immediate from this table is that $t_0$ and $t_\text{mid}$ insufficiently describe the statistics of the noise process in the higher frequency regime where the zeros are apparent. However, increasing averaging with epochs set by $n_e$ demonstrate that the averaged transfer functions correctly describe the nulls, thus providing an accurate model covariance matrix. The expense is the set-up cost, ranging from 10 seconds to 64 seconds to fully compile the kernels. The likelihood cost is unchanged once the kernels have been set up. 
+In a similar fashion, we can use this whitening procedure to test whether or not the averaged TDI responses carefully model the drift of the bins around the zeros. Table~\ref{tab:geometry} demonstrates this for a fixed epoch time $t_\text{mid}$ and when averaging over $n_e$ epochs with $n_e \in [2,16]$. What is immediate from this table is that $t_\text{mid}$ insufficiently describes the statistics of the noise process in the higher frequency regime where the zeros are apparent. However, increasing averaging with epochs set by $n_e$ demonstrate that the averaged transfer functions correctly describe the nulls, thus providing an accurate model covariance matrix. The expense is the set-up cost, ranging from 10 seconds to 64 seconds to fully compile the kernels. The likelihood cost is unchanged once the kernels have been set up. 
 
 Table~\ref{tab:geometry} is a detailed time-slice of Fig.~\ref{fig:geometry_grid} with $T = 7$ days analysing the residuals of individual frequency bands. In Fig.(\ref{tab:geometry}), on the y-axis we plot $n_e$, on the x-axis the segment duration $T$ and the colour bar represents the deviation of the expected value of the whitened residual across the full frequency band from three. The top of the band give an indication of how many bins, in frequency, the zeros move by over the segment duration. Choosing a single epoch time such as $t_{\text{mid}}$ is only sufficient if the data length is small $\sim 1$ day. For longer segments, the drifts of the zeros become more prominent and averaging the TDI responses become necessary. We chose $n_e = 8$ and $T = 7$ days purely for practical convenience and balance the approximate stationary feature of the data versus the frequency resolution set by $1/T$. Aside from practical considerations, there would be nothing stopping us from using the averaged TDI kernels over the full 28 day long simulation in our setup. The model is consistent with the data, and that is what we require for a pure noise-based analysis. Where this becomes problematic are gaps, glitches, drifts of the secondary noises in time and other astrophysical signals -- a topic for future research.  
 \JB{I think this section and tables are hard to read. The tables especially, too many numbers. If these are whitened data using sigma inst the taper window, and the aliasing and filter. Why not just plot the spectra for each, this would show that table much better right? and be much easier to say in one paragraph where it is and isnt perfectly white? (and do for beta 5 and beta 31)I think ive seen this plot before. Also there is two tables here, I couldnt really follow why? I think two plots basically cover all this no? The Fig 3 in there now and the whitened spectra?}\OB{Fair point, I'll come back to this.}
