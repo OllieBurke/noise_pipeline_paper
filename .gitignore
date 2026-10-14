@@ -250,3 +250,4 @@ main.listing
 mainNotes.bib
 figures/paper_beta5/
 analysis/output*/*.pkl
+analysis/output*/stages_q_*.npz

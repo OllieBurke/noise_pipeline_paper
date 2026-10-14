@@ -82,6 +82,7 @@ def frequency_domain(segment: int) -> dict:
     sel = (f_full >= F_LOW_PLOT) & (f_full <= SCIENCE_BAND[1])
     freq = f_full[sel]
     P = (2.0 * dt / N) * np.abs(d_full[sel]) ** 2
+    P_T = (2.0 * dt / N) * np.abs(d_full[sel].sum(axis=1) / np.sqrt(3)) ** 2  # T = (X + Y + Z) / sqrt(3)
 
     # Instrument covariance at the injected (analytic) spectra: C = S_tm K_tm +
     # S_oms K_oms, kernels averaged over the LTT epochs of the segment, exactly
@@ -89,10 +90,16 @@ def frequency_domain(segment: int) -> dict:
     t = time.perf_counter()
     epochs = t0 + ((np.arange(N_LTT_EPOCHS) + 0.5) / N_LTT_EPOCHS) * (N * dt)
     ltts = np.concatenate([_interpolate_ltts(seg.ltts, e) for e in epochs])
-    _, K_tm, K_oms = _averaged_kernels(freq, ltts)
     S_tm, S_oms = psds_from_cfg(freq)
     c_tm, c_oms = _unit_conversions(freq)
-    C = (S_tm * c_tm)[:, None, None] * K_tm + (S_oms * c_oms)[:, None, None] * K_oms
+
+    def covariance(ltt: np.ndarray) -> np.ndarray:
+        _, K_tm, K_oms = _averaged_kernels(freq, ltt)
+        return (S_tm * c_tm)[:, None, None] * K_tm + (S_oms * c_oms)[:, None, None] * K_oms
+
+    C = covariance(ltts)
+    # The same with the geometry frozen at the middle of the segment.
+    C_mid = covariance(_interpolate_ltts(seg.ltts, t0 + 0.5 * N * dt))
     print(
         f"instrument covariance on {freq.size} bins x {N_LTT_EPOCHS} epochs: {time.perf_counter() - t:.0f} s"
     )
@@ -108,7 +115,10 @@ def frequency_domain(segment: int) -> dict:
         segment=segment,
         freq=freq,
         P=P,
+        P_T=P_T,
         C=C,
+        C_mid=C_mid,
+        delta_f=1.0 / (N * dt),
         hp=float(seg.processing_kwargs["filter"]["highpass_cutoff"]),
         in_band=freq >= SCIENCE_BAND[0],
     )

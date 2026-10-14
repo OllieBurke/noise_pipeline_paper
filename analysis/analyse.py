@@ -4,7 +4,6 @@ Reads ``paper/output/mle_segment{k}.npz`` and ``mcmc_segment{k}.npz`` and writes
 
 - ``paper/figures/fig_mcmc_bands_csd.png`` cross-spectra (real parts) with posterior bands
 - ``paper/figures/fig_mle_vs_mcmc.png``    per-knot MLE vs posterior
-- ``paper/figures/fig_whiteness.png``      whitened residual: distribution, QQ, band means
 - ``paper/output/tables_segment{k}.tex``  LaTeX rows for the paper's tables
 - ``paper/output/analysis_segment{k}.json`` every number quoted in the text
 
@@ -242,7 +241,7 @@ def main(segment: int = 0) -> None:
         fmt="s",
         ms=3,
         color="C3",
-        label="zoom MLE, Laplace $\\sigma$",
+        label="zoom MLE, $\\sigma_{\\mathrm{MLE}}$",
     )
     ax.plot(xi, x_single - x0, "^", ms=4, color="C0", label="single start")
     ax.axhline(0, color="k", lw=0.8)
@@ -294,9 +293,6 @@ def main(segment: int = 0) -> None:
     )
 
     # the figure itself is shared with fig_mle_only (one panel: histogram against Gamma(3, 1))
-    from fig_mle_only import fig_whiteness
-
-    fig_whiteness(S, q["injected"], q["zoom"])
 
     # ── 5. numbers and LaTeX rows ───────────────────────────────────────────
     import json
@@ -350,7 +346,7 @@ def main(segment: int = 0) -> None:
     for k in analysis["knots"]:
         lines.append(
             f"{k['name'].replace('tma_', 'tm$_').replace('oms_', 'oms$_')}$ & {k['f'] * 1e3:.3g} & {k['injected']:.3f} & "
-            f"{k['zoom']:+.3f} & {k['sigma_laplace']:.3f} & {k['post_mean']:+.3f} & {k['post_std']:.3f} & {k['pull']:+.2f} \\\\"
+            f"{k['zoom']:+.3f} & {k['sigma_laplace']:.3f} & {k['post_mean']:+.3f} & {k['post_std']:.3f} \\\\"
         )
     lines.append("% --- whiteness ---")
     for k, t in tests.items():

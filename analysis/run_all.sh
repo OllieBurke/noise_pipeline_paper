@@ -21,13 +21,17 @@ run() { name="$1"; shift; echo "$(date '+%H:%M:%S') $name"; "$PY" "$@" > "$OUT/$
 # ── fits and samples ─────────────────────────────────────────────────────────
 for k in 0 1 2 3; do run "run_mle_segment$k" run_mle.py "$k"; done   # single start, zoom scheme, Laplace; ~10 min each
 run timings_segment0 timings.py 0            # cost of a likelihood call and its gradient; 1 min
+run fig_cost fig_cost.py                     # fig_cost from the timings, fits and chain; seconds (needs run_mcmc below on a first run)
 run stages_segment0 stages.py 0              # whitened residual per stage of the data model; 2 min
+run fig_stages fig_stages.py                 # fig_stages_freq, fig_stages_hist from the same residuals; 1 min
 run run_seed_mc_segment0 run_seed_mc.py 0    # single start from random seeds in boxes of growing width; 10 min
+run fig_seed_mc fig_seed_mc.py               # fig_seed_mc from those numbers; seconds
+run fig_zoom fig_zoom.py                     # re-runs the ±10 zoom scheme recording every start, then fig_zoom; 5 min
 run run_mcmc_segment0 run_mcmc.py 0          # eryn chain, 80 000 cold samples; 10 min
 run bands_chain bands.py 0                   # posterior bands of the spectra from the chain; 2 min
 
 # ── figures and tables from the stored results ───────────────────────────────
-run analyse_segment0 analyse.py 0            # fig_mcmc_bands_csd, fig_mle_vs_mcmc, fig_whiteness, tables_segment0.tex; 1 min
+run analyse_segment0 analyse.py 0            # fig_mcmc_bands_csd, fig_mle_vs_mcmc, tables_segment0.tex; 1 min
 run fig_mle_only fig_mle_only.py 0           # fig_model_ingredients; 1 min
 run fig_mle_mcmc fig_mle_mcmc.py 0           # fig_mle_mcmc; 1 min
 run fig_corner fig_corner.py 0               # fig_corner_tm, fig_corner_oms; 1 min
@@ -39,6 +43,7 @@ run text_numbers text_numbers.py             # the numbers quoted in the text; 2
 
 # ── the geometry of the kernels (Sec. IV B) ──────────────────────────────────
 run geometry_table geometry_table.py 0       # frozen against averaged kernels on the data; 5 min
+run fig_geometry_table fig_geometry_table.py # fig_geometry_table from those numbers; seconds
 run imaginary_parts imaginary_parts.py       # real-parts-only covariance model (Appendix G numbers); 3 min
 run geometry_long geometry_long.py           # 14- and 28-day reprocessings and their residuals; 25 min
 run geometry_grid geometry_grid.py           # the (T, n_e) grid; 1 h

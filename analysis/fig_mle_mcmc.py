@@ -8,7 +8,8 @@ about 10 pt):
 2. the X channel: periodogram, the data model and the instrument covariance at
    the zoom maximum (dashed), and the posterior median and 90% band of the data
    model, over the band and within 4 mHz of each zero;
-3. the T channel likewise, with a zoom on the low-frequency edge of the band
+3. the T channel likewise, and the whitened residual at the zoom maximum against
+   the Gamma(3, 1) law
    on the right and an inset on the 60 mHz zero on the left.
 
 Encoding, the same in every row: black is the injected seed, red dashed the
@@ -28,6 +29,7 @@ import time
 
 import numpy as np
 import jax.numpy as jnp
+from scipy import stats
 
 import matplotlib
 
@@ -53,7 +55,6 @@ plt.rcParams.update(
 
 N_T_DRAWS = 400
 ZOOM_HALF = 4e-3  # Hz about each zero
-T_LOW_EDGE = 3e-3  # Hz, top of the low-frequency zoom of the T channel
 RED, BLUE, GREEN, GREY = "C3", "C0", "C2", "0.65"
 F = dict(label=20, tick=15, legend=14, title=18, inset=11)
 
@@ -257,16 +258,21 @@ def main(segment: int = 0) -> None:
     ins.set_title(f"{freq[j] * 1e3:.0f} mHz", fontsize=F["inset"] + 2, pad=3)
     ins.set_xlabel("f [mHz]", fontsize=F["inset"])
 
+    # ── the whitened residual at the zoom maximum against the Gamma(3, 1) law ──
     ax = fig.add_subplot(outer[2, 1])
-    s = freq <= T_LOW_EDGE
-    draw_channel(ax, freq[s], P_T[s], [b[s] for b in bandT], mleT[0][s], mleT[1][s])
-    ax.set_xscale("log")
+    q = S.whitened(C_data)
+    grid = np.linspace(0, 20, 400)
+    n_bins = f"{q.size:,}".replace(",", " ")  # thin space as thousands separator
+    ax.hist(q, bins=120, range=(0, 20), density=True, color="0.6", label=f"whitened residual $q_j$, {n_bins} bins")
+    ax.plot(grid, stats.gamma.pdf(grid, 3.0), color=RED, lw=3.0, label=r"Gamma$(3, 1)$: $\frac{1}{2}\,q^{2}e^{-q}$")
     ax.set_yscale("log")
-    ax.set_ylim(0.3 * mleT[1][s].min(), 4 * P_T[s].max())
-    ax.set_ylabel(r"$S_T$ [Hz$^{-1}$]", fontsize=F["label"])
-    ax.set_xlabel("f [Hz]", fontsize=F["label"])
-    ax.set_title(r"TDI $T$, low-frequency edge", fontsize=F["title"])
+    ax.set_ylim(1e-6, 1)
+    ax.set_xlim(0, 20)
+    ax.set_xlabel(r"$q_j$", fontsize=F["label"])
+    ax.set_ylabel(r"$p(q_j)$", fontsize=F["label"])
+    ax.set_title("whitened residual at the zoom MLE", fontsize=F["title"])
     ax.tick_params(labelsize=F["tick"])
+    ax.legend(fontsize=F["legend"], loc="upper right")
 
     fig.tight_layout()
     fig.savefig(FIG / "fig_mle_mcmc.png")

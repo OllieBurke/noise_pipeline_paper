@@ -73,8 +73,9 @@ The steps, in the order the script runs them:
 | `timings.py` | cost of a likelihood call and its gradient |
 | `stages.py` | whitened residual per stage of the data model |
 | `run_seed_mc.py` | single starts from random seeds in boxes of growing width |
+| `fig_zoom.py` | the zoom scheme re-run with every start recorded, and Fig. 9 |
 | `run_mcmc.py`, `bands.py` | the eryn chain and the posterior bands of the spectra |
-| `analyse.py` | cross-spectra and knot figures, the whiteness figure, the LaTeX tables |
+| `analyse.py` | cross-spectra and knot figures, the whiteness tests, the LaTeX tables |
 | `fig_mle_only.py`, `fig_mle_mcmc.py`, `fig_corner.py`, `fig_sweep.py`, `fig_response.py` | the remaining figures |
 | `beta_experiment.py`, `fig_conditioning.py` | the beta = 5 against 31 comparison and Fig. 1 |
 | `text_numbers.py` | the numbers quoted in the text |

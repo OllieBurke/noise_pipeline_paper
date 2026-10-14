@@ -64,7 +64,7 @@ def main() -> None:
     fig.savefig(FIG / "fig_geometry_grid.png")
     print("written", FIG / "fig_geometry_grid.png")
 
-    # LaTeX table: rows T, columns geometry; entries expected loss [nats]
+    # LaTeX table: rows T, columns geometry; entries expected loss in ln L
     def fmt(v):
         if v < 1e-3:
             return "$<10^{-3}$"
