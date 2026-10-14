@@ -601,7 +601,7 @@ By factoring the covariance of the conditioned data set $\bar{\bSigma}_{\rm data
 \tilde{\boldsymbol{z}}_j &= \sqrt{\tfrac{2\Delta t}{N}}\;\boldsymbol{L}^{-1}\tilde{\bd}_j \sim \mathcal{CN}(0, \bI)\,, \nonumber\\
     q_j &= \tilde{\boldsymbol{z}}_j^{\dagger}\tilde{\boldsymbol{z}}_j = \sum_{k=1}^{3}|\tilde{z}_{j,k}|^{2} \sim \Gamma(3,1)\,, \label{eq:whitened_gamma}
 \end{align}
-so that $q_j$ is the sum of the squared moduli of three independent standard complex Gaussians, the sum of which are Gamma distributed with mean three and scale one.
+so that $q_j$ is the sum of the squared moduli of three independent standard complex Gaussians, the sum of which are Gamma distributed with mean three and scale one. Equivalently $2 q_j \sim \chi^{2}_{6}$, the chi-square of the six real components of $\tilde{\boldsymbol{z}}_j$, each of variance $1/2$.
 % Each $|z_{j,k}|^{2}$ is the sum of the squares of two independent real Gaussians of variance $1/2$, which is an exponential variable of unit mean, and the sum of three independent unit exponentials is a Gamma variable of shape $3$ and unit scale,
 % \begin{equation}\label{eq:gamma3}
 %     p(q) = \tfrac{1}{2}\,q^{2}\,e^{-q}\,, \qquad \mathbb{E}[q] = 3\,, \qquad \mathrm{Var}[q] = 3\,,

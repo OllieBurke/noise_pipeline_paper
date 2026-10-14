@@ -78,14 +78,14 @@ def main() -> None:
     ax.set_xticks(xi)
     ax.set_xticklabels(
         [n.replace("tma_", "tm$_{").replace("oms_", "oms$_{") + "}$" for n in names],
-        fontsize=12,
+        fontsize=11,
     )
-    ax.tick_params(axis="y", labelsize=12)
-    ax.set_xlabel("knot", fontsize=13)
-    ax.set_ylabel("fit − injected [$\\log_{10}$]", fontsize=13)
+    ax.tick_params(axis="y", labelsize=13)
+    ax.set_xlabel("knot", fontsize=15)
+    ax.set_ylabel("fit − injected [$\\log_{10}$]", fontsize=15)
     ax.set_ylim(-1.6, 1.6)
-    ax.legend(fontsize=11, ncol=3, loc="lower left")
-    ax.set_title("recovered knots on the four segments", fontsize=14)
+    ax.legend(fontsize=12, ncol=3, loc="upper left")
+    ax.set_title("recovered knots on the four segments", fontsize=16)
 
     # (b) first zero of X against c/(4 L̄)
     ax = fig.add_subplot(gs[1, 0])
@@ -111,10 +111,11 @@ def main() -> None:
     ax.plot(
         days, f_pred * 1e3, "k--", lw=0.9, label=r"$1/(4\bar{d})$ from the stored LTTs"
     )
-    ax.set_xlabel("segment start [days]")
-    ax.set_ylabel("first zero [mHz]")
-    ax.legend(fontsize=7)
-    ax.set_title(f"drift of the first zero (1 bin = {df * 1e3:.4f} mHz)", fontsize=9)
+    ax.set_xlabel("segment start [days]", fontsize=15)
+    ax.set_ylabel("first zero [mHz]", fontsize=15)
+    ax.tick_params(labelsize=13)
+    ax.legend(fontsize=12)
+    ax.set_title(f"drift of the first zero (1 bin = {df * 1e3:.4f} mHz)", fontsize=16)
 
     # (c) wall times
     ax = fig.add_subplot(gs[1, 1])
@@ -126,11 +127,13 @@ def main() -> None:
     ax.bar(np.array(SEGMENTS), t_single, w, color="C0", label="single start")
     ax.bar(np.array(SEGMENTS) + w, t_zoom, w, color="C3", label="zoom, $\\pm10$ in $\\log_{10}$")
     ax.set_yscale("log")
+    ax.set_ylim(1, 2e4)
     ax.set_xticks(SEGMENTS)
-    ax.set_xlabel("segment")
-    ax.set_ylabel("wall time [s]")
-    ax.legend(fontsize=7)
-    ax.set_title("cost per segment", fontsize=9)
+    ax.tick_params(labelsize=13)
+    ax.set_xlabel("segment", fontsize=15)
+    ax.set_ylabel("wall time [s]", fontsize=15)
+    ax.legend(fontsize=12, loc="upper left", ncol=3, columnspacing=0.8, handlelength=1.2)
+    ax.set_title("cost per segment", fontsize=16)
     fig.savefig(FIG / "fig_sweep.png")
     plt.close(fig)
 
