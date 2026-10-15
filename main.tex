@@ -716,7 +716,7 @@ Everything in this section is obtained on the four seven-day segments of the sim
 
 \subsection{Maximum Likelihood Estimation}\label{subsec:results_zoom}
 
-We begin by performing a single L-BFGS-B run from the parametric seed. With the automatic gradient of the \texttt{JAX} likelihood it converges in $10$ iterations and $15$ gradient evaluations. The set up is $\sim 41$ seconds to fully \texttt{JAX} compile the functions with a warm, i.e., after Just-in-time (JIT) compilation, wall time of \SI{1.6}{s}. Every one of the seventeen knots ends within $0.033$ in $\log_{10}$ of its injected value, so that on the scale of the top row of Fig.~\ref{fig:mle_spectra} the single start would lie on top of the injected curve and is not drawn; the largest departure, at the test-mass knot at \SI{2.6}{mHz}, is $1.7\sigma_{\rm MLE}$. We stress that the seed is the truth for the spectra but not for the data: the covariance the data follow is the data model of Eq.~\eqref{eq:data_model_cov}, which differs from the instrument covariance at the seed by the conditioning of \texttt{MojitoProcessor}, and it is that model the fit is measured against.
+We begin by performing a single L-BFGS-B run from the parametric seed. With the automatic gradient of the \texttt{JAX} likelihood it converges in $10$ iterations and $15$ gradient evaluations. The set up is $\sim 41$ seconds to fully \texttt{JAX} compile the functions with a warm, i.e., after Just-in-time (JIT) compilation, wall time of \SI{1.6}{s}. Every one of the seventeen knots ends within $0.033$ in $\log_{10}$ of its injected value, so that on the scale of Fig.~\ref{fig:mle_spectra} the single start would lie on top of the injected curve and is not drawn; the largest departure, at the test-mass knot at \SI{2.6}{mHz}, is $1.7\sigma_{\rm MLE}$. We stress that the seed is the truth for the spectra but not for the data: the covariance the data follow is the data model of Eq.~\eqref{eq:data_model_cov}, which differs from the instrument covariance at the seed by the conditioning of \texttt{MojitoProcessor}, and it is that model the fit is measured against.
 
 Figure~\ref{fig:seed_mc} runs the same L-BFGS-B fit from starting points drawn progressively farther from the seed. What we learn from this figure is that the single-start scheme should only be used if exceptionally tight priors are placed on a known instrumental seed that is believed to be close to the truth. Convergence to local maxima rather than global maxima occur for two reasons. The one failure at $\pm 2$ sits at the three lowest test-mass knots, the degeneracy of Appendix~\ref{app:equal_arm}, and ends $1392$ in log-likelihood below the maximum. The failures at $\pm 3$ and beyond sit at the test-mass knots between \SI{5}{} and \SI{30}{mHz}, where the test-mass and readout spectra trade off, and end between $11$ and $1059$ in log-likelihood below it.  
 % The misses are of two kinds. The shallow ones, $11$ to $17$ short in $\ln\mathcal{L}$, have only the test-mass knots between \SI{5}{} and \SI{30}{mHz} astray: there the test-mass noise falls from parity with the readout noise to a few per cent of it, the likelihood is nearly flat along the trade-off between neighbouring knots, and the optimiser stops on that plateau. The deep ones, a thousand and more short, are local maxima of a spline with seventeen free values, with knots of both spectra wrong across the band; they are the single miss at $\pm 2$ and the majority from the full box. 
@@ -760,12 +760,19 @@ Figure~\ref{fig:zoom} shows the zoom scheme in action, for the prior box of $\pm
 % \end{tabular}
 % \end{table}
 
-\begin{figure*}[p]
+\begin{figure}[t]
     \centering
-    \includegraphics[width=0.9\textwidth]{figures/paper/fig_mle_mcmc.png}
-    \caption{Maximum likelihood and the sampled posterior on the first segment. \emph{Top}: the recovered test-mass (left) and readout (right) spectra: the injected seed (black), the zoom maximum at $\pm 10$ in $\log_{10}$ (red dashed, its knots marked) and the posterior median and $90\%$ band of the chain (green). Both follow the seed across the band; the posterior band opens downwards above \SI{8}{mHz} (Sec.~\ref{subsec:results_mcmc}). \emph{Middle}: the $X$ channel, over the band on the left and within \SI{4}{mHz} of each zero of the transfer on the right: the periodogram of the conditioned data (grey), the data model $\bar{\bSigma}_{\rm data}$ of Eq.~\eqref{eq:data_model_cov} at the zoom maximum (red dashed) with its posterior median and $90\%$ band (green), and the instrument covariance $\bar{\bSigma}_{\rm inst}$ at the zoom maximum (blue dashed), the same fitted knots with the conditioning stripped off. \emph{Bottom}: on the left the $T$ channel likewise, with the \SI{60}{mHz} zero as an inset. The bands are narrower than the lines except at the low edge of the band and at the bottoms of the zeros. On the right the distribution of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum over the $60\,420$ bins of the band (grey) against the $\Gamma(3,1)$ law (red); the logarithmic scale shows the tail to $q \simeq 20$. Produced by \srclink{fig_mle_mcmc.py}.}
+    \includegraphics[width=\linewidth]{figures/paper/fig_mle_spectra.png}
+    \caption{Maximum likelihood and the sampled posterior on the first segment. The recovered test-mass (top) and readout (bottom) spectra: the injected seed (black), the zoom maximum at $\pm 10$ in $\log_{10}$ (red dashed, its knots marked) and the posterior median and $90\%$ band of the chain (purple). Both follow the seed across the band. The posterior band opens downwards above \SI{8}{mHz} (Sec.~\ref{subsec:results_mcmc}). Produced by \srclink{fig_mle_mcmc.py}.}
     \label{fig:mle_spectra}
-\end{figure*}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/paper/fig_mle_X.png}
+    \caption{The $X$ channel on the first segment, over the band (top) and within \SI{4}{mHz} of each zero of the transfer (bottom). The periodogram of the conditioned data (grey), the data model $\bar{\bSigma}_{\rm data}$ of Eq.~\eqref{eq:data_model_cov} at the zoom maximum (red dashed) and its posterior median and $90\%$ band (purple). The bands are narrower than the lines except at the low edge of the band and at the bottoms of the zeros. Produced by \srclink{fig_mle_mcmc.py}.}
+    \label{fig:mle_X}
+\end{figure}
 
 \subsection{Posterior sampling and the noise curves}\label{subsec:results_mcmc}
 
@@ -778,7 +785,7 @@ Table~\ref{tab:laplace_vs_mcmc} compares the posterior with the two maximum-like
 
 % The highest-likelihood sample of the chain sits $1.1$ below the zoom maximum in log-likelihood, as it should for a finite chain about a seventeen-dimensional maximum.
 
-The output of the sampling is given in Figure~\ref{fig:mle_spectra}. In the top row, we recover the knot values for both OMS and TM noise informed from the observed data. We constrain OMS well over the frequency band of interest. The TM noise, however, is well constrained only below \SI{10}{mHz}: above it the TM noise is a few per cent of the OMS noise, and the data bound its two knots from above only. In the second two rows, we plot the posterior $90\%$ credible band of the auto-spectra of the conditioned $X$ and $T$ noise processes, alongside the zoom MLE. We plot the MLE of the instrument covariance $\bar{\bSigma}_{\rm inst}$ without any form of post-processing folded into the covariance, alongside $\bar{\bSigma}_{\rm data}$ with the conditioning folded in. Notice that the instrument covariance does not follow the general pattern of the periodogram of the observed data, whereas the conditioned noise spectral estimates do, at least visually. This is particularly apparent at high frequency where aliased power from the upper band folds back at fills the nulls of the PSD. This aliased power is properly accounted for in the conditioned noise covariance matrix, but not the instrumental one. We will rigorously check each fit in the next section. 
+The output of the sampling is given in Figs.~\ref{fig:mle_spectra} and \ref{fig:mle_X}. In Fig.~\ref{fig:mle_spectra}, we recover the knot values for both OMS and TM noise informed from the observed data. We constrain OMS well over the frequency band of interest. The TM noise, however, is well constrained only below \SI{10}{mHz}: above it the TM noise is a few per cent of the OMS noise, and the data bound its two knots from above only. In Fig.~\ref{fig:mle_X}, we plot the posterior $90\%$ credible band of the auto-spectrum of the conditioned $X$ noise process, alongside the zoom MLE. The data model follows the periodogram over the band and through the zeros. We check the fit at the end of this section. 
 
 In App.~\ref{app:real_imag_cross_spectra}, we analyse the results of the sampling specific to the cross spectra of the conditioned noise covariance matrix. In short, we accurately recover the real parts of the spectra and demonstrate via a Fisher-based formalism that the imaginary parts provide little enhancement of precision and no extra level of accuracy. We refer the interested reader to that appendix for more details. 
 
@@ -826,9 +833,7 @@ oms$_7$ & 100 & $-$21.65 & $+0.001$ & 0.004 & $+0.002$ & 0.005 & 1.4 \\
 \end{tabular}
 \end{table}
 
-% \subsection{Whiteness of the residual}\label{subsec:results_whiteness}
 
-Figure~\ref{fig:mle_spectra} (bottom right) compares the histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma}, at the zoom maximum on the first segment, with the $\Gamma(3,1)$ law. Over all frequency bins the mean of $q_j$ is $2.999$ against an expected $3$ with standard error $\sqrt{3/n}\approx0.007$. For the three zeros we obtain $3.3$, $2.7$ and $3.2$ over the $41$ bins respectively. The whitening also decorrelates neighbouring bins: the autocorrelation of $q_j$ at lags of one, two and ten bins is $0.007$, $-0.001$ and $-0.001$, so the bin-to-bin correlations that Eq.~\eqref{eq:windowed_diag} discards are negligible here. The fit describes this realisation of the noise better than the injected spectra do, by four in log-likelihood. A gain of order $k/2$ is expected from fitting $k = 17$ free parameters. 
 
 What we learn here is that the covariance handed to the likelihood describes the conditioned data bin by bin, through the zeros and across ten orders of magnitude of spectrum. This is the test that can be run on flight data, where no truth is available. 
 
@@ -921,6 +926,17 @@ As a final remark, on a cluster with a scheduler such as HTCondor the segments r
 % \end{figure}
 
 The same month was also conditioned with the \texttt{scipy} default of $\beta = 5$ for the anti-alias filter, and everything above was repeated on it. The covariance model passes the same tests: with the aliased power included, the whitened residual at the injected spectra is consistent with $3$ in every band and through every zero (Table~\ref{tab:stages}, right block), the single start and the zoom scheme recover the spectra as closely as at $\beta = 31$, and the whitened residual at the maximum has the same mean over the band. The one difference is in what the data determine. The readout noise folded into the $T$-like combination of the channels below a few mHz (Fig.~\ref{fig:conditioning}, middle) removes the only information that separates the two secondary noises there (Appendix~\ref{app:equal_arm}): the sum of the two spectra is measured, their split is not, and the posterior of the low-frequency knots becomes a ridge along that trade-off that no inference scheme can resolve. The conditioning, not the inference, decides which knots are determined, which is why the pipeline adopts $\beta = 31$.
+
+\subsection{Verifying the fit}\label{subsec:results_whiteness}
+
+Figure~\ref{fig:whiteness_mle} compares the histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma}, at the zoom maximum on the first segment, with the $\Gamma(3,1)$ law. Over all frequency bins the mean of $q_j$ is $2.999$ against an expected $3$ with standard error $\sqrt{3/n}\approx0.007$. For the three zeros we obtain $3.3$, $2.7$ and $3.2$ over the $41$ bins respectively. The whitening also decorrelates neighbouring bins: the autocorrelation of $q_j$ at lags of one, two and ten bins is $0.007$, $-0.001$ and $-0.001$, so the bin-to-bin correlations that Eq.~\eqref{eq:windowed_diag} discards are negligible here. The fit describes this realisation of the noise better than the injected spectra do, by four in log-likelihood. A gain of order $k/2$ is expected from fitting $k = 17$ free parameters. 
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/paper/fig_whiteness_mle.png}
+    \caption{The whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum on the first segment, over the $60\,420$ bins of the band (grey), against the $\Gamma(3,1)$ law (red). The logarithmic scale shows the tail to $q \simeq 20$. Produced by \srclink{fig_mle_mcmc.py}.}
+    \label{fig:whiteness_mle}
+\end{figure}
 
 % \subsection{The $\beta = 5$ conditioning}\label{subsec:results_beta5}
 

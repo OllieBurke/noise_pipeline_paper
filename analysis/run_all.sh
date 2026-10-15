@@ -33,7 +33,7 @@ run bands_chain bands.py 0                   # posterior bands of the spectra fr
 # ── figures and tables from the stored results ───────────────────────────────
 run analyse_segment0 analyse.py 0            # fig_mcmc_bands_csd, fig_mle_vs_mcmc, tables_segment0.tex; 1 min
 run fig_mle_only fig_mle_only.py 0           # fig_model_ingredients; 1 min
-run fig_mle_mcmc fig_mle_mcmc.py 0           # fig_mle_mcmc; 1 min
+run fig_mle_mcmc fig_mle_mcmc.py 0           # fig_mle_spectra, fig_mle_X, fig_whiteness_mle; 1 min
 run fig_corner fig_corner.py 0               # fig_corner_tm, fig_corner_oms; 1 min
 run fig_sweep fig_sweep.py                   # fig_sweep (the four segments); 3 min
 run fig_response fig_response.py 0           # fig_response; 1 min
