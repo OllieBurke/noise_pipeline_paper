@@ -178,7 +178,7 @@ represented by splines and propagated through the TDI transfer functions for
 unequal, time-varying arms. The drift of the zeros of the transfer functions are accounted for by averaging the TDI transfer functions over a specific number of epochs in each segment of data. On 30
 days of filtered/downsampled/windowed and segmented simulated data with realistic orbits, a likelihood evaluation costs
 $\sim 3\,$ms on a laptop. A gradient-based fit recovers the injected noise in
-under two seconds per segment assuming tight priors. A multi-start iterative search in five minutes, and a
+a fraction of a second per segment assuming tight priors. A multi-start iterative search in five minutes, and a
 parallel-tempered sampler confirms both in ten minutes. The fitted covariance
 whitens the conditioned data in every band and through every zero of the
 transfer function, and is returned in a form that global-fit pipelines can use directly.
@@ -683,26 +683,26 @@ We now verify the effect each post-processing step has on the overall noise cova
 
 \subsection{Likelihood and Inference schemes}\label{subsec:inference}
 % Every ingredient related to the data-based covariance matrix Eq.~\eqref{eq:data_model_cov} is a fixed array on the frequency grid. A likelihood call is built from a matrix--vector product, two broadcasts, the fitted blocks of the aliased power, the convolution of the taper with the covariance. For the computation itself, we require the six cofactors of Appendix~\ref{app:fast_inv_det} contracted with the precomputed outer product of the data, Eq.~\eqref{eq:quad_cofactors}, and only to retain the bins of scientific interest $f\in(10^{-4},10^{-1})$ Hz. \JB{Not sure what the reader is meant to get from that sentance tbh, other than the scientific band of interest. I think just start fro the likelihood from Eq.... is written in jax.... -- Also if the likelihood code hasnt changed too much it should be array agnostic (i.e. python array API standard), so jax, numpy, cupy etc should all work. But yeah jax is what we used primarily.} 
-The likelihood is written up as an array backend that may be \texttt{numpy} or \texttt{jax.numpy}~\cite{harris2020array,jax2018github}. Since every array has a fixed shape JAX can perform a just in time (JIT) compilation so that \texttt{python} is removed from the picture. All arithmetic is in double precision, JAX's 64-bit mode. With the likelihood written in \texttt{JAX}, the gradient of the log-likelihood with respect to the seventeen knot values can be computed at about three times the cost of a single likelihood call. Below we detail two inference schemes to estimate the noise spectra in order of increasing computational complexity. The first being maximum likelihood estimation (MLE) and the second Bayesian inference.
+The likelihood is written up as an array backend that may be \texttt{numpy} or \texttt{jax.numpy}~\cite{harris2020array,jax2018github}. Since every array has a fixed shape JAX can perform a just in time (JIT) compilation so that \texttt{python} is removed from the picture. All arithmetic is in double precision, JAX's 64-bit mode. With the likelihood written in \texttt{JAX}, the gradient of the log-likelihood with respect to the seventeen knot values can be computed at about three times the cost of a single likelihood call. Below we detail two inference schemes to estimate the noise spectra in order of increasing computational complexity. The first is maximum likelihood estimation (MLE) and the second is Bayesian inference.
 
-Our MLE scheme  makes use of the bound-constrained quasi-Newton optimiser, L-BFGS-B~\cite{Byrd1995lbfgsb,2020SciPy-NMeth}, which takes the analytic gradient of the likelihood, respects the prior box and iteratively converges to a maximum of the likelihood. For a single-start scheme seeded by the exact truth, we require only $\sim 10$ iterations for convergence. After a $\sim 41$ second warm-up to compile the JAX-based backends, the inference scheme for $T_{\rm seg} = 7$ days amounting to $N_f = 60\,420$ frequency bins takes $1.6$ seconds of wall time on a laptop. For a single-start with tight priors around an assumed truth is the route a user would take if an expected noise curve were provided by experts monitoring the instrument on the ground. This is an excellent option with tight priors on a well understood instrument. In Sec.~\ref{subsec:results_zoom}, we show in Fig.~\ref{fig:seed_mc} how the single-start scheme performs as the prior is widened. All twenty starts converge for priors within $\pm 1$ in $\log_{10}$ of the seed. Local maxima appear as the prior widens.
+Our MLE scheme makes use of the bound-constrained quasi-Newton optimiser, L-BFGS-B~\cite{Byrd1995lbfgsb,2020SciPy-NMeth}, which takes the analytic gradient of the likelihood, considers the prior box and iteratively converges to a maximum of the likelihood. For a single-start scheme seeded by the exact truth, we require only $\sim 10$ iterations for convergence. 
+% After a $\sim 41$ second warm-up to compile the JAX-based backends, the inference scheme for $T_{\rm seg} = 7$ days amounting to $N_f = 60\,420$ frequency bins takes $1.6$ seconds of wall time on a laptop.
+A single start with tight priors around an assumed truth is the route a user would take if an expected noise curve were provided by experts monitoring the instrument on the ground. This is an excellent option with tight priors on a well understood instrument. In Sec.~\ref{subsec:results_zoom}, we show in Fig.~\ref{fig:seed_mc} how the single-start scheme performs as the prior is widened. All twenty starts converge for priors within $\pm 1$ in $\log_{10}$ of the seed. Local maxima appear as the prior widens.
 
-
-
-
-
-We account for this by supplementing the MLE algorithm with a ``zoom'' scheme, which is robust to large uninformative priors on the knot values $\pm 10$ in $\log_{10}$ about the true PSDs. The scheme we use is a multi-start search that narrows as it progresses. In the first round $n_{s}$ (default $n_s = 100$) starting points are drawn uniformly over the prior box, each is optimised to the working tolerance $\sim 10^{-10}$, and the $n_{k}$ (default $n_k = 3$) highest likelihood of those that converged become the centres of new boxes of half the width; in the next round the starts, halved in number, are shared among those boxes; after $n_{r}$ (default $n_r = 3$) rounds the best point found is polished over the full box to a gradient tolerance of $10^{-14}$. With the defaults above the scheme runs $173$ optimisations for a prior of $\pm 10$ in $\log_{10}$ and takes up to five minutes. This test was performed on the same data record as the single-start scheme above.  
+We account for this by supplementing the MLE algorithm with a ``zoom'' scheme, which is robust to large uninformative priors on the knot values $\pm 10$ in $\log_{10}$ about the true PSDs. We show the scheme in action in Fig.~\ref{fig:zoom}. The scheme we use is a multi-start search that constrains the prior box as it progresses. In the first round $n_{s}$ (default $n_s = 100$) starting points are drawn uniformly over the chosen prior box. Each is optimised to the working tolerance $\sim 10^{-10}$. The $n_{k}$ (default $n_k = 3$) highest likelihood of those that converged become the centres of new boxes of half the width. In the next round we halve the number of starts and re-run the algorithm, obtaining the $n_k$ highest likelihood points and halving the boxes again. We perform $n_r$ (default $n_r = 3$) rounds, and the best found coordinate is used to seed a single-start MLE with a tolerance of $10^{-14}$. This is a polishing step. 
+% With the defaults above the scheme runs $173$ optimisations for a prior of $\pm 10$ in $\log_{10}$ and takes up to five minutes. This test was performed on the same data record as the single-start scheme above.  
 % What the extra cost buys is a maximum that does not depend on where one started, and a view of the shape of the likelihood that a single start cannot give: the fraction of starts that converge, the spread of the maxima they reach and the number that reach the global one within a few units of log-likelihood say how many basins there are and how wide the good one is. 
-The result is a point estimate of the knot values at the maximum of the likelihood. Section~\ref{subsec:results_zoom} reports these for prior boxes of three widths. The uncertainty can be estimated using the observed Fisher information matrix at the numerical maximum likelihood point $\blambda = \blambda_{\rm MLE}$
+The result is a point estimate of the knot values at the maximum of the likelihood. The uncertainty can be estimated using the observed Fisher information matrix at the numerical maximum likelihood point $\blambda = \blambda_{\rm MLE}$
 \begin{equation}\label{eq:laplace}
-    \bGamma = -\frac{\partial^{2}\ln\mathcal{L}}{\partial\blambda\,\partial\blambda}\bigg|_{\blambda_{\rm MLE}}\,, \qquad {\rm Cov}\big[\blambda_{\rm MLE}\big] \simeq \bGamma^{-1}\,,
+    \bGamma = -\frac{\partial^{2}\ln\mathcal{L}}{\partial\blambda\,\partial\blambda}\bigg|_{\blambda_{\rm MLE}}\,, \qquad {\rm Cov}\big[\blambda_{\rm MLE}\big] \simeq \bGamma^{-1}\,.
 \end{equation}
 % This is the Laplace approximation: the log-likelihood is expanded to second order about its maximum, so that the posterior under a flat prior is Gaussian with covariance $\bGamma^{-1}$, and $\bGamma$, the observed information, is the Fisher matrix evaluated on the data at hand rather than in expectation. It is exact only where the likelihood is quadratic in the knot values, and it fails in a known way where it is not: along a flat direction the curvature is small or, through noise, negative, and the width it quotes is meaningless. 
-We compute $\bGamma$ by central differences of the automatic gradient with a step of $10^{-4}$ in $\log_{10}$, $2n_{\lambda} = 34$ gradient evaluations, and symmetrise the result. The marginal uncertainty of knot $\alpha$ reported via Eq.~\eqref{eq:laplace} is denoted $\sigma_{{\rm MLE},\alpha} = \sqrt{[\bGamma^{-1}]_{\alpha\alpha}}$. The ratio of the posterior width and Fisher-informed parameter uncertainties is denoted $\Xi_{\alpha} = \sigma_{\text{post},\alpha}/\sigma_{\text{L},\alpha}$. 
+We compute $\bGamma$ by central differences of the automatic gradient with a step of $10^{-4}$ in $\log_{10}$. The marginal uncertainty of knot $\alpha$ reported via Eq.~\eqref{eq:laplace} is denoted $\sigma_{{\rm MLE},\alpha} = \sqrt{[\bGamma^{-1}]_{\alpha\alpha}}$. 
+% The ratio of the posterior width and Fisher-informed parameter uncertainties is denoted $\Xi_{\alpha} = \sigma_{\text{post},\alpha}/\sigma_{\text{L},\alpha}$. 
 
-With the MLE and associated uncertainty estimate, it is then possible to aid sampling algorithms as discussed below. This leads to the third route, full Bayesian inference, sampling the posterior by MCMC -- the sledgehammer approach. 
+With the MLE and associated uncertainty estimate, it is then possible to aid sampling algorithms as discussed below. This leads to the second route, full Bayesian inference, sampling the posterior by MCMC. 
 
-We use the parallel-tempered ensemble sampler \texttt{Eryn}~\cite{Karnesis:2023ras,Foreman-Mackey:2012any}, $40$ walkers at each of $3$ temperatures, with the uniform priors of the box and the likelihood of the proposed walkers evaluated eight at a time in a pool of threads, each through the same compiled likelihood call. For the initial starting values, we begin the walkers in a ball of the Laplace width (Fisher-based uncertainty \eqref{eq:laplace})about the zoom maximum. The priors are still set as $\pm 10$ in $\log_{10}$. We use the result of the zoom MLE in order to speed up the computational burden searching for the global maximum of the likelihood. The cold chain after burn-in are the posterior samples. The spectra of Sec.~\ref{subsec:results_mcmc} and their credible bands are evaluated on a thinned subset of it. 
+We use the parallel-tempered ensemble sampler \texttt{Eryn}~\cite{Karnesis:2023ras,Foreman-Mackey:2012any}, $40$ walkers at each of $3$ temperatures, with the uniform priors of the box and the likelihood of the proposed walkers evaluated eight at a time in a pool of threads, each through the same compiled likelihood call. For the initial starting values, we begin the walkers in a ball of the Laplace width (the Fisher-based uncertainty of Eq.~\eqref{eq:laplace}) about the zoom maximum. The priors are still set as $\pm 10$ in $\log_{10}$. We use the result of the zoom MLE in order to speed up the computational burden searching for the global maximum of the likelihood. The cold chain after burn-in gives the posterior samples. The spectra of Sec.~\ref{subsec:results_mcmc} and their credible bands are evaluated on a thinned subset of it. 
  
 \subsection{Computational cost.} 
 \begin{figure}[t]
@@ -711,9 +711,10 @@ We use the parallel-tempered ensemble sampler \texttt{Eryn}~\cite{Karnesis:2023r
     \caption{Cost of the pipeline for one seven-day segment ($N_f = 60\,420$ bins, $17$ parameters) on a laptop CPU (Apple M3 Max), one process with JAX's default threading. \emph{Blue}: one likelihood call with the instrument covariance alone and with the full data model of Eq.~\eqref{eq:data_model_cov}, the same call on the \texttt{numpy} backend, and the Fisher matrix from $34$ gradient evaluations. The likelihood numbers are medians over $50$ calls. \emph{Red}: the JIT compilation, which also builds the kernels, the aliased power and the convolution regions, once per segment; then the single start from the seed, the zoom scheme over the $\pm 10$ box and the sampler. Produced by \srclink{fig_cost.py} from \srclink{timings.py}, \srclink{run_mle.py} and \srclink{run_mcmc.py}.}
     \label{fig:cost}
 \end{figure}
-Fig.~\ref{fig:cost} collects the timings. Modelling the whole of the conditioning costs two milliseconds per call on top of the instrument covariance computation alone. The gradient costs three calls, which is what makes the zoom scheme affordable. The sampler needs no gradient; its cost is set by the number of evaluations, which are made eight at a time in as many threads. 
+Fig.~\ref{fig:cost} collects the timings with explanations in the caption.
+%  Modelling the whole of the conditioning costs two milliseconds per call on top of the instrument covariance computation alone. The gradient costs three calls, which is what makes the zoom scheme affordable. The sampler needs no gradient; its cost is set by the number of evaluations, which are made eight at a time in as many threads. 
 
-Every timing in this paper (notably Fig.~\ref{fig:cost}) comes from one machine: a MacBook Pro with an Apple M3 Max, twelve performance and four efficiency cores and \SI{128}{GB} of memory, with Python~3.12, JAX~0.10 on its CPU backend, NumPy~2.4 and SciPy~1.17. No GPU or cluster was used and nothing was tuned to the machine, so the numbers are what a recent laptop delivers out of the box. A run is a single process; JAX is left to its default threading on the CPU.
+Every timing in this paper comes from one machine. We have used a MacBook Pro with an Apple M3 Max, twelve performance and four efficiency cores and \SI{128}{GB} of memory, with Python~3.12, JAX~0.10 on its CPU backend, NumPy~2.4 and SciPy~1.17. No GPU or cluster was used to compute these timings. The numbers presented here are what a recent laptop (2026) delivers out of the box. We use the default threading that JAX would use on the CPU. 
 
 
 
@@ -773,17 +774,18 @@ Every timing in this paper (notably Fig.~\ref{fig:cost}) comes from one machine:
 %%%%%%%%%%%%% ------------------- %%%%%%%%%%%%
 \section{Results}\label{sec:results}
 
-Everything in this section is obtained on the four seven-day segments of the simulation of Sec.~\ref{subsec:simulation}. The full data stream is conditioned as in Sec.~\ref{subsec:conditioning} with the settings of Table~\ref{tab:sim_params}, and segmented into $T = 7$ day segments. Our analysis will refer to the first segment unless stated. The covariance model is the full data model of Eq.~\eqref{eq:data_model_cov} with the geometry averaged over $n_e = 8$ epochs, and the knots of the TM and OMS spectra are those of Fig.~\ref{fig:model_ingredients}. For the zoom and eryn sampling scheme, we set a prior on the knot values of $\pm 10$ in $\log_{10}$ about the seed. The full pipeline, from the output of \texttt{MojitoProcessor} to noise spectral estimates are outlined in appendix~\ref{subsec:pipeline}. 
+Everything in this section is obtained on the four seven-day segments of the simulation described in Sec.~\ref{subsec:simulation}. The full data stream is conditioned as in Sec.~\ref{subsec:conditioning} using post-processing parameters of Table~\ref{tab:sim_params}, and segmented into $T = 7$ day segments. Our analysis will refer to the first segment unless stated. The covariance model is the full data model of Eq.~\eqref{eq:data_model_cov} with the geometry averaged over $n_e = 8$ epochs, and the knots of the TM and OMS spectra are those of Fig.~\ref{fig:model_ingredients}. For the zoom and eryn sampling scheme, we set a prior on the knot values of $\pm 10$ in $\log_{10}$ about the seed. 
+% The full pipeline, from the output of \texttt{MojitoProcessor} to noise spectral estimates are outlined in appendix~\ref{subsec:pipeline}. 
 
 % The three routes of Sec.~\ref{subsec:inference} are now run on the first segment, in order of wall-time and each result is compared against the distribution a correct covariance would give it. Finally, the fits are run across all four segments of the month.
 
 \subsection{Maximum Likelihood Estimation}\label{subsec:results_zoom}
 
-We begin by performing a single L-BFGS-B run from the parametric seed. With the automatic gradient of the \texttt{JAX} likelihood it converges in $10$ iterations and $15$ gradient evaluations. The set up is $\sim 41$ seconds to fully \texttt{JAX} compile the functions with a warm, i.e., after Just-in-time (JIT) compilation, wall time of \SI{1.6}{s}. Every one of the seventeen knots ends within $0.033$ in $\log_{10}$ of its injected value, so that on the scale of Fig.~\ref{fig:mle_spectra} the single start would lie on top of the injected curve and is not drawn; the largest departure, at the test-mass knot at \SI{2.6}{mHz}, is $1.7\sigma_{\rm MLE}$. We stress that the seed is the truth for the spectra but not for the data: the covariance the data follow is the data model of Eq.~\eqref{eq:data_model_cov}, which differs from the instrument covariance at the seed by the conditioning of \texttt{MojitoProcessor}, and it is that model the fit is measured against.
+We begin by performing a single L-BFGS-B run from the parametric seed. With the automatic gradient of the \texttt{JAX} likelihood it converges in $10$ iterations and $15$ gradient evaluations. The set up is $\sim 41$ seconds to fully \texttt{JAX} compile the functions. The optimisation itself then takes \SI{0.14}{s} of wall time. Every one of the seventeen knots ends within $0.033$ in $\log_{10}$ of its injected value. 
 
-Figure~\ref{fig:seed_mc} runs the same L-BFGS-B fit from starting points drawn progressively farther from the seed. What we learn from this figure is that the single-start scheme should only be used if exceptionally tight priors are placed on a known instrumental seed that is believed to be close to the truth. Convergence to local maxima rather than global maxima occur for two reasons. The one failure at $\pm 2$ sits at the three lowest test-mass knots, the degeneracy of Appendix~\ref{app:equal_arm}, and ends $1392$ in log-likelihood below the maximum. The failures at $\pm 3$ and beyond sit at the test-mass knots between \SI{5}{} and \SI{30}{mHz}, where the test-mass and readout spectra trade off, and end between $11$ and $1059$ in log-likelihood below it.  
+Figure~\ref{fig:seed_mc} runs the same L-BFGS-B fit from starting points drawn progressively farther from the seed. What we learn from this figure is that the single-start scheme should only be used if exceptionally tight priors are placed on a known instrumental seed that is believed to be close to the truth. Convergence to local maxima rather than global maxima occur for two reasons. The one failure at $\pm 2$ sits at the three lowest test-mass knots. The failures at $\pm 3$ and beyond sit at the test-mass knots between \SI{5}{} and \SI{30}{mHz}, where the test-mass and OMS spectra trade off. 
 % The misses are of two kinds. The shallow ones, $11$ to $17$ short in $\ln\mathcal{L}$, have only the test-mass knots between \SI{5}{} and \SI{30}{mHz} astray: there the test-mass noise falls from parity with the readout noise to a few per cent of it, the likelihood is nearly flat along the trade-off between neighbouring knots, and the optimiser stops on that plateau. The deep ones, a thousand and more short, are local maxima of a spline with seventeen free values, with knots of both spectra wrong across the band; they are the single miss at $\pm 2$ and the majority from the full box. 
-No run failed to converge: every one of the $120$ runs satisfied the optimiser's own test, and the cost grows only from $39$ to $172$ iterations across the whole range.
+No run failed to converge. Every one of the $6 \times 20 = 120$ runs satisfied the optimiser's own test, and the numer of iterations grew only from $39$ to $172$ iterations across the whole range. 
 
 \begin{figure}[t]
     \centering
@@ -792,9 +794,9 @@ No run failed to converge: every one of the $120$ runs satisfied the optimiser's
     \label{fig:seed_mc}
 \end{figure}
 
-A single start is therefore reliable within one unit of $\log_{10}$ of the truth, mostly reliable within two or three, and no further.
+This scheme, although cheap, does risk converging onto local maxima. A single start appears reliable only within one unit of $\log_{10}$ of the truth, mostly reliable within two or three, and no further.  
 
-Figure~\ref{fig:zoom} shows the zoom scheme in action, for the prior box of $\pm 10$ in $\log_{10}$ about the seed, the default of the package. The first round draws $100$ starts over the box. Only $10\%$ of them reach the maximum. Most of the rest end in one family of local maxima, about $10^{3}$ in log-likelihood below it. There the test-mass knots above \SI{0.3}{mHz} sit two to six in $\log_{10}$ below the truth and the readout knots below \SI{2}{mHz} up to one above it, so that readout noise explains the low-frequency data. This is the degeneracy of Appendix~\ref{app:equal_arm}. The best three starts never land there. Boxes of half the width about them hold the second round, and $71\%$ of its starts reach the maximum. The third round brings $96\%$. The polish then takes the best point to the gradient tolerance. The lower panel shows the same rounds in the plane of the two least constrained knots. The boxes nest and the end points close in on the injected value. The spread of the filled points is the width of the likelihood in these two knots, not a failure of the optimiser (Sec.~\ref{subsec:results_mcmc}). The same scheme at $\pm 2$ and $\pm 5$ returns the same maximum to within $0.2$ in log-likelihood. It lies $0.6$ to $0.8$ in log-likelihood above the single start and $4.1$ to $4.3$ above the injected spectra in the same data model. The total wall time including set up is about five minutes per segment, and the segments can be run in parallel. The uncertainty of the knot values could then be estimated from Eq.~\eqref{eq:laplace}. The result of this MLE scheme feeds into the parameter sampling described below.
+Figure~\ref{fig:zoom} depicts the zoom scheme in action, for the prior box of $\pm 10$ in $\log_{10}$ about the seed. The first round draws $100$ starts over the box. Only $10\%$ of them reach the maximum. Most of the rest end in one family of local maxima, about $10^{3}$ in log-likelihood below it. Boxes of half the width of the prior are set around the best found log-likelihood points and $71\%$ of its starts reach the maximum. The third round brings $96\%$. The polish then takes the best point to the gradient tolerance of $\sim 10^{-14}$. The lower panel shows the same rounds in the plane of the two least constrained knots. The boxes nest and the end points close in on the injected value. The spread of the filled points is the width of the likelihood in these two knots, not a failure of the optimiser (Sec.~\ref{subsec:results_mcmc}). The same scheme at $\pm 2$ and $\pm 5$ returns the same maximum to within $0.2$ in log-likelihood. The total wall time including set up is about five minutes per segment, and the segments can be run in parallel. The uncertainty of the knot values could then be estimated from Eq.~\eqref{eq:laplace}. The result of this MLE scheme feeds into the parameter sampling described below.
 
 \begin{figure}[t]
     \centering
@@ -839,66 +841,80 @@ Figure~\ref{fig:zoom} shows the zoom scheme in action, for the prior box of $\pm
 
 \subsection{Posterior sampling and the noise curves}\label{subsec:results_mcmc}
 
-We run the sampler as described in Sec.~\ref{subsec:inference} with $40$ walkers at $3$ temperatures, with starting coordinates for the knot values started in a ball around the zoom maximum with a Fisher-based predicted uncertainty. We discard $500$ burn-in steps and retain $2000$ stored steps per walker, amounting to $80\,000$ cold-chain samples from $296\,052$ likelihood evaluations in \SI{10}{min}. The cold chain accepts $24\%$ of its proposals. Its integrated autocorrelation time is $8$ to $10$ steps at thirteen of the knots, $18$ and $31$ at the two readout knots at the top of the band, and $109$ and $117$ at the two test-mass knots above \SI{10}{mHz}, whose one-sided posteriors the walkers explore slowly; the $80\,000$ samples therefore hold about $8\,000$ independent samples of a typical knot and $700$ of the slowest, for which the chain is seventeen autocorrelation times long.
+We run the sampler as described in Sec.~\ref{subsec:inference} with $40$ walkers at $3$ temperatures, with starting coordinates for the knot values started in a ball around the zoom maximum with a Fisher-based predicted uncertainty. We discard $500$ burn-in steps and retain $2000$ stored steps per walker, amounting to $80\,000$ cold-chain samples from $296\,052$ likelihood evaluations in \SI{10}{min}. The cold chain accepts $24\%$ of its proposals. The marginalised posterior distributions are presented in Figs.~(\ref{fig:corner_oms} -- \ref{fig:corner_tm}) with the predicted MLE from the zoom scheme in the previous section. We also overlap a Gaussian distribution of width $\sigma_{\rm MLE}$ over the posterior distributions. The MLE finds the knot values that describe the data and the Fisher-informed parameter uncertainty reasonably approximates the result of MCMC. Only for a subset of knot values, particularly the high frequency TM knots, do we see a breakdown in the Fisher approximation. This is to be expected: (1) the posterior distributions exhibit non-trivial skew (non-gaussian) and (2) there is a clear degeneracy between OMS and acceleration noise at high frequency, where the two are highly correlated.
+
+
+% Its integrated autocorrelation time is $8$ to $10$ steps at thirteen of the knots, $18$ and $31$ at the two readout knots at the top of the band, and $109$ and $117$ at the two test-mass knots above \SI{10}{mHz}, whose one-sided posteriors the walkers explore slowly; the $80\,000$ samples therefore hold about $8\,000$ independent samples of a typical knot and $700$ of the slowest, for which the chain is seventeen autocorrelation times long.
 % its integrated autocorrelation times lie between $8$ and $11$ steps at fourteen of the knots, $26$ at the readout knot at \SI{37}{mHz} and $90$ and $99$ at the two test-mass knots above \SI{10}{mHz}, whose one-sided posteriors the walkers explore slowly, and the $80\,000$ retained samples hold some $800$ independent ones by the most conservative of those. 
-Table~\ref{tab:laplace_vs_mcmc} compares the posterior with the two maximum-likelihood routes knot by knot, through the offset of the posterior mean from the zoom maximum in units of the posterior standard deviation and through the ratio $\Xi = \sigma_{\rm MCMC}/\sigma_{\rm MLE}$. The individual corner plots of the posteriors on $S_{\rm OMS}$ and $S_{\rm TM}$ are in Appendix~\ref{app:corner}. The offsets are below $0.5$ standard deviations at fifteen knots with the two exceptions of $0.7$ at the test-mass knot at \SI{28}{mHz} and $1.5$ at the readout knot at \SI{37}{mHz}. The posterior mean using the conditioned noise covariance matrix is within two of its own standard deviations of the injected value at every knot. 
+% Table~\ref{tab:laplace_vs_mcmc} compares the posterior with the two maximum-likelihood routes knot by knot, through the offset of the posterior mean from the zoom maximum in units of the posterior standard deviation and through the ratio $\Xi = \sigma_{\rm MCMC}/\sigma_{\rm MLE}$. The individual corner plots of the posteriors on $S_{\rm OMS}$ and $S_{\rm TM}$ are in Appendix~\ref{app:corner}. The offsets are below $0.5$ standard deviations at fifteen knots with the two exceptions of $0.7$ at the test-mass knot at \SI{28}{mHz} and $1.5$ at the readout knot at \SI{37}{mHz}. The posterior mean using the conditioned noise covariance matrix is within two of its own standard deviations of the injected value at every knot. 
 % We can constrain all of the readout knots well. The test-mass knots are well measured below 10 mHz, but there is a clear degeneracy between the readout and acceleration noise in this frequency range. Above 10mHz, the acceleration noise is a few percent of the readout noise, so the posteriors are one-sided and thus the Fisher approximation breaks down. 
 
 % From the fit, we well constrain the readout noise at all frequencies but there is a clear degeneracy between readout and test-mass acceleration at higher frequencies.  and within one at all but two. 
 
 % The highest-likelihood sample of the chain sits $1.1$ below the zoom maximum in log-likelihood, as it should for a finite chain about a seventeen-dimensional maximum.
 
-The output of the sampling is given in Figs.~\ref{fig:mle_spectra} and \ref{fig:mle_X}. In Fig.~\ref{fig:mle_spectra}, we recover the knot values for both OMS and TM noise informed from the observed data. We constrain OMS well over the frequency band of interest. The TM noise, however, is well constrained only below \SI{10}{mHz}: above it the TM noise is a few per cent of the OMS noise, and the data bound its two knots from above only. In Fig.~\ref{fig:mle_X}, we plot the posterior $90\%$ credible band of the auto-spectrum of the conditioned $X$ noise process, alongside the zoom MLE. The data model follows the periodogram over the band and through the zeros. We check the fit at the end of this section. 
+The result of the spline on OMS and acceleration noise including the 90\% credible interval is Fig.~\ref{fig:mle_spectra}. In Fig.~\ref{fig:mle_spectra}, we recover the knot values for both OMS and TM noise informed from the observed data. We constrain OMS well over the frequency band of interest. The TM noise, however, is well constrained only below \SI{10}{mHz}: above it the TM noise is a few per cent of the OMS noise, and the data bound its two knots from above only. The auto-spectrum of the conditioned noise spectra for $X$ is given by \ref{fig:mle_X} alongside the result of the iterative MLE scheme. The data model follows the periodogram over the band and through the zeros. 
 
 In App.~\ref{app:real_imag_cross_spectra}, we analyse the results of the sampling specific to the cross spectra of the conditioned noise covariance matrix. In short, we accurately recover the real parts of the spectra and demonstrate via a Fisher-based formalism that the imaginary parts provide little enhancement of precision and no extra level of accuracy. We refer the interested reader to that appendix for more details. 
 
+Figure~\ref{fig:sweep} compares the histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma}, at the zoom maximum on the first segment (segment 0), with the $\Gamma(3,1)$ law. Over all frequency bins the mean of $q_j$ is $2.999$ against an expected $3$ with standard error $\sqrt{3/n}\approx0.007$. For the three zeros we obtain $3.3$, $2.7$ and $3.2$ over the $41$ bins respectively. The whitening also decorrelates neighbouring bins: the autocorrelation of $q_j$ at lags of one, two and ten bins is $0.007$, $-0.001$ and $-0.001$, so the bin-to-bin correlations that Eq.~\eqref{eq:windowed_diag} discards are negligible here. 
 
+Finally, we perform a full analysis on the full 30 day long segment by segmenting the data into $T_{\rm seg} = 7\,$ days. Using the iterative MLE scheme with a prior width of $\pm 10$ in log, we plot the whitened $q_j$ residuals in Fig.~\ref{fig:sweep}. We see that each segment follows the usual $\Gamma(3,1)$ law within the scatter of a histogram, demonstrating that the post-processed instrumental covariance matrix accurately describes the data. 
+
+As a final remark, on a cluster with a scheduler such as HTCondor the segments can run in parallel. The wall time of an analysis of a month long data is that of a single segment. This would be around five minutes for the zoom scheme, or fifteen with the sampler run as a check.  
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/paper/fig_sweep.png}
+    \caption{The fits across the thirty days. The histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum of each of the four segments, against the $\Gamma(3,1)$ law (red line). The band is two standard deviations of the Poisson scatter of a histogram of $60\,420$ bins about the law. Produced by \srclink{fig_sweep.py}.}
+    \label{fig:sweep}
+\end{figure}
 
 % Retired 2026-09-25: the knot-by-knot comparison duplicates Table~\ref{tab:laplace_vs_mcmc}
 % and the corner plots of Appendix~\ref{app:corner}. Restore by uncommenting.
-\iffalse
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{figures/paper/fig_mle_vs_mcmc.png}
-    \caption{The three routes knot by knot on the first segment, as departures from the injected values: the single start (blue triangles), the zoom maximum with its Laplace width (red squares) and the posterior median with its $16$th to $84$th percentiles (orange circles). Produced by \srclink{analyse.py}.}
-    \label{fig:mle_vs_mcmc}
-\end{figure}
-\fi
+% \iffalse
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/paper/fig_mle_vs_mcmc.png}
+%     \caption{The three routes knot by knot on the first segment, as departures from the injected values: the single start (blue triangles), the zoom maximum with its Laplace width (red squares) and the posterior median with its $16$th to $84$th percentiles (orange circles). Produced by \srclink{analyse.py}.}
+%     \label{fig:mle_vs_mcmc}
+% \end{figure}
+% \fi
 
-\begin{table}[t]
-\centering
-\caption{Maximum likelihood against the sampled posterior on segment 0, per knot. Columns: knot frequency; injected value; departure of the zoom maximum from the injected value, $\delta\lambda_{\rm MLE} = \lambda_{\rm MLE} - \lambda_{\rm inj}$; Laplace width $\sigma_{\rm MLE}$ from $\bGamma^{-1}$, which is positive definite at this maximum; departure of the posterior mean, $\delta\lambda_{\rm MCMC} = \lambda_{\rm MCMC} - \lambda_{\rm inj}$; posterior width $\sigma_{\rm MCMC}$; and $\Xi = \sigma_{\rm MCMC}/\sigma_{\rm MLE}$. All in $\log_{10}$ of the spectrum in requirement units. Produced by \srclink{analyse.py}.}
-\label{tab:laplace_vs_mcmc}
-\footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}lrrrrrrr@{}}
-\toprule
-knot & $f$ [mHz] & $\lambda_{\rm inj}$ & $\delta\lambda_{\rm MLE}$ & $\sigma_{\rm MLE}$ & $\delta\lambda_{\rm MCMC}$ & $\sigma_{\rm MCMC}$ & $\Xi$ \\
-\midrule
-tm$_0$ & 0.10 & $-$27.82 & $+0.000$ & 0.044 & $+0.005$ & 0.045 & 1.0 \\
-tm$_1$ & 0.28 & $-$28.56 & $-0.008$ & 0.028 & $-0.006$ & 0.028 & 1.0 \\
-tm$_2$ & 0.79 & $-$28.95 & $-0.005$ & 0.021 & $-0.004$ & 0.020 & 1.0 \\
-tm$_3$ & 1.31 & $-$29.01 & $+0.009$ & 0.018 & $+0.008$ & 0.019 & 1.0 \\
-tm$_4$ & 2.62 & $-$29.03 & $-0.033$ & 0.020 & $-0.040$ & 0.021 & 1.1 \\
-tm$_5$ & 5.24 & $-$28.97 & $-0.014$ & 0.071 & $-0.037$ & 0.086 & 1.2 \\
-tm$_6$ & 7.86 & $-$28.76 & $-0.190$ & 0.21 & $-0.244$ & 0.27 & 1.3 \\
-tm$_7$ & 28.0 & $-$26.86 & $+0.532$ & 0.24 & $-0.392$ & 1.30 & 5.5 \\
-tm$_8$ & 100 & $-$24.66 & $-0.015$ & 0.14 & $-0.549$ & 1.39 & 9.9 \\
-oms$_0$ & 0.10 & $-$16.46 & $+0.059$ & 0.059 & $+0.064$ & 0.058 & 1.0 \\
-oms$_1$ & 0.27 & $-$18.16 & $-0.025$ & 0.035 & $-0.016$ & 0.036 & 1.0 \\
-oms$_2$ & 0.72 & $-$19.87 & $+0.017$ & 0.022 & $+0.015$ & 0.022 & 1.0 \\
-oms$_3$ & 1.93 & $-$21.32 & $+0.005$ & 0.013 & $+0.007$ & 0.013 & 1.0 \\
-oms$_4$ & 5.18 & $-$21.64 & $+0.005$ & 0.007 & $+0.006$ & 0.008 & 1.1 \\
-oms$_5$ & 13.9 & $-$21.65 & $+0.001$ & 0.005 & $+0.003$ & 0.005 & 0.9 \\
-oms$_6$ & 37.3 & $-$21.65 & $-0.017$ & 0.011 & $-0.004$ & 0.009 & 0.8 \\
-oms$_7$ & 100 & $-$21.65 & $+0.001$ & 0.004 & $+0.002$ & 0.005 & 1.4 \\
-\bottomrule
-\end{tabular}
-\end{table}
+% \begin{table}[t]
+% \centering
+% \caption{Maximum likelihood against the sampled posterior on segment 0, per knot. Columns: knot frequency; injected value; departure of the zoom maximum from the injected value, $\delta\lambda_{\rm MLE} = \lambda_{\rm MLE} - \lambda_{\rm inj}$; Laplace width $\sigma_{\rm MLE}$ from $\bGamma^{-1}$, which is positive definite at this maximum; departure of the posterior mean, $\delta\lambda_{\rm MCMC} = \lambda_{\rm MCMC} - \lambda_{\rm inj}$; posterior width $\sigma_{\rm MCMC}$; and $\Xi = \sigma_{\rm MCMC}/\sigma_{\rm MLE}$. All in $\log_{10}$ of the spectrum in requirement units. Produced by \srclink{analyse.py}.}
+% \label{tab:laplace_vs_mcmc}
+% \footnotesize
+% \setlength{\tabcolsep}{2.5pt}
+% \begin{tabular}{@{}lrrrrrrr@{}}
+% \toprule
+% knot & $f$ [mHz] & $\lambda_{\rm inj}$ & $\delta\lambda_{\rm MLE}$ & $\sigma_{\rm MLE}$ & $\delta\lambda_{\rm MCMC}$ & $\sigma_{\rm MCMC}$ & $\Xi$ \\
+% \midrule
+% tm$_0$ & 0.10 & $-$27.82 & $+0.000$ & 0.044 & $+0.005$ & 0.045 & 1.0 \\
+% tm$_1$ & 0.28 & $-$28.56 & $-0.008$ & 0.028 & $-0.006$ & 0.028 & 1.0 \\
+% tm$_2$ & 0.79 & $-$28.95 & $-0.005$ & 0.021 & $-0.004$ & 0.020 & 1.0 \\
+% tm$_3$ & 1.31 & $-$29.01 & $+0.009$ & 0.018 & $+0.008$ & 0.019 & 1.0 \\
+% tm$_4$ & 2.62 & $-$29.03 & $-0.033$ & 0.020 & $-0.040$ & 0.021 & 1.1 \\
+% tm$_5$ & 5.24 & $-$28.97 & $-0.014$ & 0.071 & $-0.037$ & 0.086 & 1.2 \\
+% tm$_6$ & 7.86 & $-$28.76 & $-0.190$ & 0.21 & $-0.244$ & 0.27 & 1.3 \\
+% tm$_7$ & 28.0 & $-$26.86 & $+0.532$ & 0.24 & $-0.392$ & 1.30 & 5.5 \\
+% tm$_8$ & 100 & $-$24.66 & $-0.015$ & 0.14 & $-0.549$ & 1.39 & 9.9 \\
+% oms$_0$ & 0.10 & $-$16.46 & $+0.059$ & 0.059 & $+0.064$ & 0.058 & 1.0 \\
+% oms$_1$ & 0.27 & $-$18.16 & $-0.025$ & 0.035 & $-0.016$ & 0.036 & 1.0 \\
+% oms$_2$ & 0.72 & $-$19.87 & $+0.017$ & 0.022 & $+0.015$ & 0.022 & 1.0 \\
+% oms$_3$ & 1.93 & $-$21.32 & $+0.005$ & 0.013 & $+0.007$ & 0.013 & 1.0 \\
+% oms$_4$ & 5.18 & $-$21.64 & $+0.005$ & 0.007 & $+0.006$ & 0.008 & 1.1 \\
+% oms$_5$ & 13.9 & $-$21.65 & $+0.001$ & 0.005 & $+0.003$ & 0.005 & 0.9 \\
+% oms$_6$ & 37.3 & $-$21.65 & $-0.017$ & 0.011 & $-0.004$ & 0.009 & 0.8 \\
+% oms$_7$ & 100 & $-$21.65 & $+0.001$ & 0.004 & $+0.002$ & 0.005 & 1.4 \\
+% \bottomrule
+% \end{tabular}
+% \end{table}
 
 
 
-What we learn here is that the covariance handed to the likelihood describes the conditioned data bin by bin, through the zeros and across ten orders of magnitude of spectrum. This is the test that can be run on flight data, where no truth is available. 
+% What we learn here is that the covariance handed to the likelihood describes the conditioned data bin by bin, through the zeros and across ten orders of magnitude of spectrum. This is the test that can be run on flight data, where no truth is available. 
 
 
 % \subsection{What each ingredient does}\label{subsec:results_ingredients}\label{subsec:results_window}
@@ -961,20 +977,13 @@ What we learn here is that the covariance handed to the likelihood describes the
 % \end{tabular}
 % \end{table}
 
-\subsection{The full month, segment by segment}\label{subsec:results_sweep}
+% \subsection{The full month, segment by segment}\label{subsec:results_sweep}
 
-Now we will analyse the full month of non-stationary noise data. The pipeline is run across the four segments, each fitted independently with the single start and with the zoom scheme. The single start lands within $0.033$ in $\log_{10}$ of the injected value at every knot of every segment, and between $3.5$ and $8.3$ in log-likelihood above the injected spectra. The zoom maxima agree with the injected values to within $0.19$ in $\log_{10}$ at the fifteen determined knots of every segment, and scatter either side of the truth at the two undetermined test-mass knots. There is no trend with time in any knot even though the constellation evolves as normal. The first zero of the fitted $[\bar{\bSigma}_{\rm inst}]_{XX}$ drifts from \SI{30.007}{} to \SI{30.053}{mHz} across the four segment epochs. This is $28$ bins of the segment's $\Delta f$, and agrees with $1/(4\bar{d})$ from the light travel times stored with each segment to within half a bin at every epoch. The second and third zeros move by twice and three times as much. 
+% Now we will analyse the full month of non-stationary noise data. The pipeline is run across the four segments, each fitted independently with the single start and with the zoom scheme. The single start lands within $0.033$ in $\log_{10}$ of the injected value at every knot of every segment, and between $3.5$ and $8.3$ in log-likelihood above the injected spectra. The zoom maxima agree with the injected values to within $0.19$ in $\log_{10}$ at the fifteen determined knots of every segment, and scatter either side of the truth at the two undetermined test-mass knots. There is no trend with time in any knot even though the constellation evolves as normal. The first zero of the fitted $[\bar{\bSigma}_{\rm inst}]_{XX}$ drifts from \SI{30.007}{} to \SI{30.053}{mHz} across the four segment epochs. This is $28$ bins of the segment's $\Delta f$, and agrees with $1/(4\bar{d})$ from the light travel times stored with each segment to within half a bin at every epoch. The second and third zeros move by twice and three times as much. 
 
-The cost of the analysis is the same in every segment. Every segment recovers the same spectra, which it should by design. Figure~\ref{fig:sweep} shows the whitened residual at the zoom maximum of each segment. All four follow the $\Gamma(3,1)$ law within the scatter of a histogram. The band means are $2.9993$, $3.0003$, $3.0009$ and $2.9986$ against $3 \pm 0.007$. However, our noise inference would be flexible to time-evolving secondary noise spectra provided that the drift was sufficiently small.
 
-As a final remark, on a cluster with a scheduler such as HTCondor the segments run in parallel, so the wall time of a two-year record is that of a single segment: a handful of minutes for the zoom scheme, or fifteen with the sampler run as a check. 
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{figures/paper/fig_sweep.png}
-    \caption{The fits across the thirty days. The histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum of each of the four segments, against the $\Gamma(3,1)$ law (red line). The band is two standard deviations of the Poisson scatter of a histogram of $60\,420$ bins about the law. Produced by \srclink{fig_sweep.py}.}
-    \label{fig:sweep}
-\end{figure}
+
 
 
 % % \subsection{Modelled against unmodelled}\label{subsec:results_comparison}
@@ -988,18 +997,18 @@ As a final remark, on a cluster with a scheduler such as HTCondor the segments r
 %     \label{fig:comparison}
 % \end{figure}
 
-The same month was also conditioned with the \texttt{scipy} default of $\beta = 5$ for the anti-alias filter, and everything above was repeated on it. The covariance model passes the same tests: with the aliased power included, the whitened residual at the injected spectra is consistent with $3$ in every band and through every zero (Table~\ref{tab:stages}, right block), the single start and the zoom scheme recover the spectra as closely as at $\beta = 31$, and the whitened residual at the maximum has the same mean over the band. The one difference is in what the data determine. The readout noise folded into the $T$-like combination of the channels below a few mHz (Fig.~\ref{fig:conditioning}, middle) removes the only information that separates the two secondary noises there (Appendix~\ref{app:equal_arm}): the sum of the two spectra is measured, their split is not, and the posterior of the low-frequency knots becomes a ridge along that trade-off that no inference scheme can resolve. The conditioning, not the inference, decides which knots are determined, which is why the pipeline adopts $\beta = 31$.
+% The same month was also conditioned with the \texttt{scipy} default of $\beta = 5$ for the anti-alias filter, and everything above was repeated on it. The covariance model passes the same tests: with the aliased power included, the whitened residual at the injected spectra is consistent with $3$ in every band and through every zero (Table~\ref{tab:stages}, right block), the single start and the zoom scheme recover the spectra as closely as at $\beta = 31$, and the whitened residual at the maximum has the same mean over the band. The one difference is in what the data determine. The readout noise folded into the $T$-like combination of the channels below a few mHz (Fig.~\ref{fig:conditioning}, middle) removes the only information that separates the two secondary noises there (Appendix~\ref{app:equal_arm}): the sum of the two spectra is measured, their split is not, and the posterior of the low-frequency knots becomes a ridge along that trade-off that no inference scheme can resolve. The conditioning, not the inference, decides which knots are determined, which is why the pipeline adopts $\beta = 31$.
 
-\subsection{Verifying the fit}\label{subsec:results_whiteness}
+% \subsection{Verifying the fit}\label{subsec:results_whiteness}
 
-Figure~\ref{fig:whiteness_mle} compares the histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma}, at the zoom maximum on the first segment, with the $\Gamma(3,1)$ law. Over all frequency bins the mean of $q_j$ is $2.999$ against an expected $3$ with standard error $\sqrt{3/n}\approx0.007$. For the three zeros we obtain $3.3$, $2.7$ and $3.2$ over the $41$ bins respectively. The whitening also decorrelates neighbouring bins: the autocorrelation of $q_j$ at lags of one, two and ten bins is $0.007$, $-0.001$ and $-0.001$, so the bin-to-bin correlations that Eq.~\eqref{eq:windowed_diag} discards are negligible here. The fit describes this realisation of the noise better than the injected spectra do, by four in log-likelihood. A gain of order $k/2$ is expected from fitting $k = 17$ free parameters. 
+% Figure~\ref{fig:whiteness_mle} compares the histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma}, at the zoom maximum on the first segment, with the $\Gamma(3,1)$ law. Over all frequency bins the mean of $q_j$ is $2.999$ against an expected $3$ with standard error $\sqrt{3/n}\approx0.007$. For the three zeros we obtain $3.3$, $2.7$ and $3.2$ over the $41$ bins respectively. The whitening also decorrelates neighbouring bins: the autocorrelation of $q_j$ at lags of one, two and ten bins is $0.007$, $-0.001$ and $-0.001$, so the bin-to-bin correlations that Eq.~\eqref{eq:windowed_diag} discards are negligible here. The fit describes this realisation of the noise better than the injected spectra do, by four in log-likelihood. A gain of order $k/2$ is expected from fitting $k = 17$ free parameters. 
 
-\begin{figure}[t]
-    \centering
-    \includegraphics[width=\linewidth]{figures/paper/fig_whiteness_mle.png}
-    \caption{The whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum on the first segment, over the $60\,420$ bins of the band (grey), against the $\Gamma(3,1)$ law (red). The logarithmic scale shows the tail to $q \simeq 20$. Produced by \srclink{fig_mle_mcmc.py}.}
-    \label{fig:whiteness_mle}
-\end{figure}
+% \begin{figure}[t]
+%     \centering
+%     \includegraphics[width=\linewidth]{figures/paper/fig_whiteness_mle.png}
+%     \caption{The whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum on the first segment, over the $60\,420$ bins of the band (grey), against the $\Gamma(3,1)$ law (red). The logarithmic scale shows the tail to $q \simeq 20$. Produced by \srclink{fig_mle_mcmc.py}.}
+%     \label{fig:whiteness_mle}
+% \end{figure}
 
 % \subsection{The $\beta = 5$ conditioning}\label{subsec:results_beta5}
 
@@ -1016,7 +1025,7 @@ The noise of the six links needs two spectra, and the TDI variables need six lig
 
 The conditioning applied to the data should be modelled and thus accounted for during inference. The zero-phase filters multiply the covariance by a known response, the decimation folds the power above the new Nyquist frequency into the band, and the taper convolves the modelled spectra with its spectral window. Equation~\eqref{eq:data_model_cov} describes all three effects, in the order in which they are applied on the data. It is exact for the variance of every bin of a stationary record. With drifting arms it is the locally stationary approximation~\cite{Priestley1981,Dahlhaus1997}, tested via Table~\ref{tab:geometry} and Fig.~\ref{fig:geometry_grid}. Each ingredient has a region of the band where its absence is fatal for inference. With all three the whitened residual is consistent with a correct covariance in every band and through every zero, at about $2$\,ms per likelihood call above the instrument covariance alone.
 
-A single gradient-based fit from the requirement curves recovers the injected spectra to within $0.03$ in $\log_{10}$ at every knot in under two seconds per seven-day segment, and a multi-start search over $\pm 10$ in $\log_{10}$ reaches the same maximum, to within one in log-likelihood, in five minutes. Against a parallel-tempered posterior sample, ten minutes on a laptop, the maximum agrees with the posterior mean to within $1.5$ posterior widths at every knot and to a fraction of one at fifteen, the posterior mean lies within two widths of the injected value at every knot, and the Fisher-based approximations to the posterior widths are the sampled ones to within $40$ per cent at the fifteen knots the data determine. The two they do not, the test-mass knots above \SI{10}{mHz} where that noise is a few per cent of the readout noise, are bounded from above only, as the sampler shows. Across the thirty-day simulation with unequal, time-varying arms, fitted segment by segment, in sequence or in parallel through the scheduler of Sec.~\ref{subsec:pipeline}, the fits are consistent with each other and with the truth, and the zeros of the transfer move as the light travel times say they should.
+A single gradient-based fit from the requirement curves recovers the injected spectra to within $0.03$ in $\log_{10}$ at every knot in a fraction of a second per seven-day segment, and a multi-start search over $\pm 10$ in $\log_{10}$ reaches the same maximum, to within one in log-likelihood, in five minutes. Against a parallel-tempered posterior sample, ten minutes on a laptop, the maximum agrees with the posterior mean to within $1.5$ posterior widths at every knot and to a fraction of one at fifteen, the posterior mean lies within two widths of the injected value at every knot, and the Fisher-based approximations to the posterior widths are the sampled ones to within $40$ per cent at the fifteen knots the data determine. The two they do not, the test-mass knots above \SI{10}{mHz} where that noise is a few per cent of the readout noise, are bounded from above only, as the sampler shows. Across the thirty-day simulation with unequal, time-varying arms, fitted segment by segment, in sequence or in parallel through the scheduler of Sec.~\ref{subsec:pipeline}, the fits are consistent with each other and with the truth, and the zeros of the transfer move as the light travel times say they should.
 
 
 \subsection{Future work}
@@ -1221,41 +1230,41 @@ with $D_{ji} = \tilde{d}_j\tilde{d}_i^{*}$ and every quantity at the $k$th bin. 
 Referring to Fig.~\ref{fig:cost}, we see that likelihood evaluations (after JIT compiling) take $\lesssim \SI{1}{ms}$ over $T_{\rm seg} = 7$ days, $N_f = 60\,420$ frequency bins, with the instrument covariance alone. Accounting for the taper, the filter response and the aliased power in the covariance, the cost of a likelihood evaluation is \SI{2.9}{ms}.
 
 %%%%%%%%%%%%% ------------------- %%%%%%%%%%%%
-\section{The equal-arm limit of the kernels}
-\label{app:equal_arm}
+% \section{The equal-arm limit of the kernels}
+% \label{app:equal_arm}
 
-This appendix records the equal-arm limit of the kernels of Eq.~\eqref{eq:kernels}, in which the degeneracy of the two spectra at low frequency is explicit.
+% This appendix records the equal-arm limit of the kernels of Eq.~\eqref{eq:kernels}, in which the degeneracy of the two spectra at low frequency is explicit.
 
-% \subsection{From delay polynomials to the mixing matrix}
+% % \subsection{From delay polynomials to the mixing matrix}
 
-% Write a TDI combination as a sum of terms, each a coefficient times a product of delay and advancement operators acting on one link measurement,
-% \begin{equation}
-%     \mathcal{I} = \sum_{(ij)} \sum_{m} c^{\mathcal{I}}_{(ij),m}\, \Big(\prod_{\ell \in \mathcal{P}_{(ij),m}} \mathcal{O}_{\ell}\Big)\,\eta_{ij}\,,
-% \end{equation}
-% with $\mathcal{O}_{\ell} \in \{\delay_{ab}, \advop_{ab}\}$, which is the form in which \textsc{pytdi} stores $X_2$ and its permutations, the advancement $\advop_{ab}$ being defined by $\delay_{ab}\advop_{ba} = 1$. For delays constant over the record each operator is a phase in the frequency domain,
-% \begin{equation}
-%     \delay_{ab} \to e^{-2\pi i f d_{ab}}\,, \qquad \advop_{ab} \to e^{+2\pi i f d_{ba}}\,,
-% \end{equation}
-% and the entry of the mixing matrix that multiplies $\tilde{\eta}_{ij}$ in channel $\mathcal{I}$ is the sum over terms of the coefficient times the product of the phases,
-% \begin{equation}\label{eq:mixing_entry}
-%     \bM_{\mathcal{I},(ij)}(f) = \sum_{m} c^{\mathcal{I}}_{(ij),m} \prod_{\ell \in \mathcal{P}_{(ij),m}} e^{\mp 2\pi i f d_{\ell}}\,.
-% \end{equation}
-% This is what \textsc{segwo} evaluates, on the frequency grid and for a set of light travel times, from the operator lists of \textsc{pytdi}~\cite{Hartwig_segwo}; the ordering of the links is $(12, 23, 31, 13, 32, 21)$ throughout. Given $\bM$, the covariance of any linear combination of the links with covariance $\bSigma_{\eta}$ is $\bM\bSigma_{\eta}\bM^{\dagger}$, and inserting Eq.~\eqref{eq:link_cov} and collecting the terms proportional to $\Stm^{\rm ff}$ and $\Soms^{\rm ff}$ gives Eq.~\eqref{eq:kernels}: the diagonal of $\bSigma_{\eta}$ contributes $(2\Stm^{\rm ff} + \Soms^{\rm ff})\,\bM\bM^{\dagger}$ and the three opposite-link pairs contribute $\Stm^{\rm ff}\,\varphi_{ij}\,\bM_{:,ij}\bM_{:,ji}^{\dagger}$ and their Hermitian conjugates.
+% % Write a TDI combination as a sum of terms, each a coefficient times a product of delay and advancement operators acting on one link measurement,
+% % \begin{equation}
+% %     \mathcal{I} = \sum_{(ij)} \sum_{m} c^{\mathcal{I}}_{(ij),m}\, \Big(\prod_{\ell \in \mathcal{P}_{(ij),m}} \mathcal{O}_{\ell}\Big)\,\eta_{ij}\,,
+% % \end{equation}
+% % with $\mathcal{O}_{\ell} \in \{\delay_{ab}, \advop_{ab}\}$, which is the form in which \textsc{pytdi} stores $X_2$ and its permutations, the advancement $\advop_{ab}$ being defined by $\delay_{ab}\advop_{ba} = 1$. For delays constant over the record each operator is a phase in the frequency domain,
+% % \begin{equation}
+% %     \delay_{ab} \to e^{-2\pi i f d_{ab}}\,, \qquad \advop_{ab} \to e^{+2\pi i f d_{ba}}\,,
+% % \end{equation}
+% % and the entry of the mixing matrix that multiplies $\tilde{\eta}_{ij}$ in channel $\mathcal{I}$ is the sum over terms of the coefficient times the product of the phases,
+% % \begin{equation}\label{eq:mixing_entry}
+% %     \bM_{\mathcal{I},(ij)}(f) = \sum_{m} c^{\mathcal{I}}_{(ij),m} \prod_{\ell \in \mathcal{P}_{(ij),m}} e^{\mp 2\pi i f d_{\ell}}\,.
+% % \end{equation}
+% % This is what \textsc{segwo} evaluates, on the frequency grid and for a set of light travel times, from the operator lists of \textsc{pytdi}~\cite{Hartwig_segwo}; the ordering of the links is $(12, 23, 31, 13, 32, 21)$ throughout. Given $\bM$, the covariance of any linear combination of the links with covariance $\bSigma_{\eta}$ is $\bM\bSigma_{\eta}\bM^{\dagger}$, and inserting Eq.~\eqref{eq:link_cov} and collecting the terms proportional to $\Stm^{\rm ff}$ and $\Soms^{\rm ff}$ gives Eq.~\eqref{eq:kernels}: the diagonal of $\bSigma_{\eta}$ contributes $(2\Stm^{\rm ff} + \Soms^{\rm ff})\,\bM\bM^{\dagger}$ and the three opposite-link pairs contribute $\Stm^{\rm ff}\,\varphi_{ij}\,\bM_{:,ij}\bM_{:,ji}^{\dagger}$ and their Hermitian conjugates.
 
-For $d_{ij} = d$ for all links, with $x \equiv 2\pi f d$ and $\mathcal{R}(f) = 16\sin^{2}x\,\sin^{2}2x$, the kernels of Eq.~\eqref{eq:kernels} reduce to
-\begin{align}
-    [\bK_{\rm oms}]_{XX} &= 4\,\mathcal{R}\,, &
-    [\bK_{\rm tm}]_{XX} &= 4\,\mathcal{R}\,(3 + \cos 2x)\,, \label{eq:equal_arm_XX}\\
-    [\bK_{\rm oms}]_{XY} &= -2\,\mathcal{R}\cos x\,, &
-    [\bK_{\rm tm}]_{XY} &= -8\,\mathcal{R}\cos x\,, \label{eq:equal_arm_XY}
-\end{align}
-the other entries following by symmetry, and in the $A$, $E$, $T$ basis of $A = (Z - X)/\sqrt{2}$, $E = (X - 2Y + Z)/\sqrt{6}$, $T = (X + Y + Z)/\sqrt{3}$ they diagonalise to
-\begin{align}
-    [\bK_{\rm oms}]_{AA} = [\bK_{\rm oms}]_{EE} &= 2\,\mathcal{R}\,(2 + \cos x)\,, \nonumber\\
-    [\bK_{\rm tm}]_{AA} = [\bK_{\rm tm}]_{EE} &= 4\,\mathcal{R}\,(3 + 2\cos x + \cos 2x)\,, \nonumber\\
-    [\bK_{\rm oms}]_{TT} &= 4\,\mathcal{R}\,(1 - \cos x)\,, \label{eq:equal_arm_AET}
-\end{align}
-with vanishing cross terms. Multiplied by the spectra of Eq.~\eqref{eq:unit_conversion}, Eqs.~\eqref{eq:equal_arm_XX} and \eqref{eq:equal_arm_AET} are the standard second-generation transfer functions of Ref.~\cite{2023PhRvD.108h2004Q}, and Eq.~\eqref{eq:equal_arm_AET} is the form used in Ref.~\cite{Burke:2025bun}. The factor $\sin^{2}2x$ is what distinguishes the second generation from the first: it vanishes at $f = k/(4d)$, which for $d = \SI{8.34}{s}$ places the first zero at \SI{30}{mHz} inside the band, while $\sin^{2}x$ vanishes at $f = k/(2d)$, the zeros of the first-generation transfer that survive in the second at \SI{60}{mHz}. Below the first zero, $x \ll 1$, the ratio of the two kernels is $[\bK_{\rm tm}]_{XX}/[\bK_{\rm oms}]_{XX} = 3 + \cos 2x \to 4$ in every entry of the $X$, $Y$, $Z$ covariance, so the two spectra enter only through the combination $4\Stm^{\rm ff} + \Soms^{\rm ff}$ and cannot be told apart; the one combination of channels that separates them, $T$, has kernels smaller by $(1 - \cos x)/(2 + \cos x) \simeq x^{2}/6$ for the readout noise and $[\bK_{\rm tm}]_{TT} = 8\,\mathcal{R}\,(1 - \cos x)^{2}$ for the test masses, in the ratio $2(1 - \cos x) \simeq x^{2}$ rather than $4$. Whatever fills $T$ at low frequency beyond the instrument's own noise, such as the power that the $\beta = 5$ anti-alias filter folds into it (Fig.~\ref{fig:conditioning}, middle), therefore removes the only information that tells the two spectra apart there. For the unequal arms of the simulation the kernels are quadratic in the entries of Eq.~\eqref{eq:mixing_N}, with six distinct phases, and no closed form of this brevity exists, which is the reason for building them numerically.
+% For $d_{ij} = d$ for all links, with $x \equiv 2\pi f d$ and $\mathcal{R}(f) = 16\sin^{2}x\,\sin^{2}2x$, the kernels of Eq.~\eqref{eq:kernels} reduce to
+% \begin{align}
+%     [\bK_{\rm oms}]_{XX} &= 4\,\mathcal{R}\,, &
+%     [\bK_{\rm tm}]_{XX} &= 4\,\mathcal{R}\,(3 + \cos 2x)\,, \label{eq:equal_arm_XX}\\
+%     [\bK_{\rm oms}]_{XY} &= -2\,\mathcal{R}\cos x\,, &
+%     [\bK_{\rm tm}]_{XY} &= -8\,\mathcal{R}\cos x\,, \label{eq:equal_arm_XY}
+% \end{align}
+% the other entries following by symmetry, and in the $A$, $E$, $T$ basis of $A = (Z - X)/\sqrt{2}$, $E = (X - 2Y + Z)/\sqrt{6}$, $T = (X + Y + Z)/\sqrt{3}$ they diagonalise to
+% \begin{align}
+%     [\bK_{\rm oms}]_{AA} = [\bK_{\rm oms}]_{EE} &= 2\,\mathcal{R}\,(2 + \cos x)\,, \nonumber\\
+%     [\bK_{\rm tm}]_{AA} = [\bK_{\rm tm}]_{EE} &= 4\,\mathcal{R}\,(3 + 2\cos x + \cos 2x)\,, \nonumber\\
+%     [\bK_{\rm oms}]_{TT} &= 4\,\mathcal{R}\,(1 - \cos x)\,, \label{eq:equal_arm_AET}
+% \end{align}
+% with vanishing cross terms. Multiplied by the spectra of Eq.~\eqref{eq:unit_conversion}, Eqs.~\eqref{eq:equal_arm_XX} and \eqref{eq:equal_arm_AET} are the standard second-generation transfer functions of Ref.~\cite{2023PhRvD.108h2004Q}, and Eq.~\eqref{eq:equal_arm_AET} is the form used in Ref.~\cite{Burke:2025bun}. The factor $\sin^{2}2x$ is what distinguishes the second generation from the first: it vanishes at $f = k/(4d)$, which for $d = \SI{8.34}{s}$ places the first zero at \SI{30}{mHz} inside the band, while $\sin^{2}x$ vanishes at $f = k/(2d)$, the zeros of the first-generation transfer that survive in the second at \SI{60}{mHz}. Below the first zero, $x \ll 1$, the ratio of the two kernels is $[\bK_{\rm tm}]_{XX}/[\bK_{\rm oms}]_{XX} = 3 + \cos 2x \to 4$ in every entry of the $X$, $Y$, $Z$ covariance, so the two spectra enter only through the combination $4\Stm^{\rm ff} + \Soms^{\rm ff}$ and cannot be told apart; the one combination of channels that separates them, $T$, has kernels smaller by $(1 - \cos x)/(2 + \cos x) \simeq x^{2}/6$ for the readout noise and $[\bK_{\rm tm}]_{TT} = 8\,\mathcal{R}\,(1 - \cos x)^{2}$ for the test masses, in the ratio $2(1 - \cos x) \simeq x^{2}$ rather than $4$. Whatever fills $T$ at low frequency beyond the instrument's own noise, such as the power that the $\beta = 5$ anti-alias filter folds into it (Fig.~\ref{fig:conditioning}, middle), therefore removes the only information that tells the two spectra apart there. For the unequal arms of the simulation the kernels are quadratic in the entries of Eq.~\eqref{eq:mixing_N}, with six distinct phases, and no closed form of this brevity exists, which is the reason for building them numerically.
 
 \section{The covariance of the conditioned data}
 \label{app:conditioning}
@@ -1415,66 +1424,66 @@ $9\times10^{-2}$--$10^{-1}$ & 105 & 106 & 254 & 3.02 & 8.99 & 9.11 & 14.5 & 3.01
 \end{tabular}
 \end{table*}
 
-\section{Pipeline and products}\label{subsec:pipeline}
+% \section{Pipeline and products}\label{subsec:pipeline}
 
-Everything above is packaged so that an analyst who needs a noise covariance for signal parameter estimation has to run three commands and call one function. This section is written for that reader: what goes in, how it runs, what comes out, and how to get $\bar{\bSigma}_{\rm inst}(f)$ from it.
+% Everything above is packaged so that an analyst who needs a noise covariance for signal parameter estimation has to run three commands and call one function. This section is written for that reader: what goes in, how it runs, what comes out, and how to get $\bar{\bSigma}_{\rm inst}(f)$ from it.
 
-\subsubsection{Input.} The input is the HDF5 file that \texttt{MojitoProcessor} writes (Sec.~\ref{subsec:conditioning}). For every segment, it holds the three conditioned, tapered TDI streams $X$, $Y$, $Z$ on their time grid, together with the metadata of the conditioning (filter corners and order, decimation rate and anti-alias design, trim, segment length, taper) and the light travel times and orbits of the segment. Nothing else is needed. The likelihood rebuilds the response $R$, the aliased power $\bA$ and the taper kernel of Eq.~\eqref{eq:data_model_cov} from that record, so the covariance model is built for the data in the file rather than for the data as the analyst remembers conditioning them.
+% \subsubsection{Input.} The input is the HDF5 file that \texttt{MojitoProcessor} writes (Sec.~\ref{subsec:conditioning}). For every segment, it holds the three conditioned, tapered TDI streams $X$, $Y$, $Z$ on their time grid, together with the metadata of the conditioning (filter corners and order, decimation rate and anti-alias design, trim, segment length, taper) and the light travel times and orbits of the segment. Nothing else is needed. The likelihood rebuilds the response $R$, the aliased power $\bA$ and the taper kernel of Eq.~\eqref{eq:data_model_cov} from that record, so the covariance model is built for the data in the file rather than for the data as the analyst remembers conditioning them.
 
-\subsubsection{Configuration.} A run is specified by one YAML file. Every key has a documented default and a key the package does not recognise is an error rather than a silent omission. Its outline is
-\begin{lstlisting}
-general:
-  input_file:  processed.h5   # MojitoProcessor
-  output_directory: results/
-  n_segments:  all            # or an integer
-  use_jax:     true
-prior:
-  width_dex:   20.0           # per knot, log10
-inference:
-  method:      mle            # or mcmc
-  mle:  {n_starts: 100, n_rounds: 3}
-  mcmc: {nwalkers: 40, ntemps: 3, nsteps: 2000}
-modelled:
-  science_band: {f_min: 1.0e-4, f_max: 1.0e-1}
-  instrument:   {...}         # seed spectra
-  knots:        {n_oms_knots: 8}
-  conditioning_response: {enabled: true}
-  windowed_covariance:   {enabled: true}
-  geometry:     {n_ltt_epochs: 8}
-  mask:         {enabled: false}
-condor: {request_memory: 4 GB, request_cpus: 1}
-\end{lstlisting}
-The \texttt{modelled} block is Secs.~\ref{subsec:splines}--\ref{subsec:window}: the science band, the seed spectra of Eqs.~\eqref{eq:psd_seed_tm}--\eqref{eq:psd_seed_oms} that place the knots and anchor the ghosts, the knot count, the three ingredients of the data model, each of which can be switched off to reproduce a model that lacks it, the number of epochs over which the geometry is averaged, and the optional mask of bins. This latter facility could be used to account for short transient spikes in the noise spectra in the frequency domain, perhaps as a result of calibration effects (spectral lines).  The \texttt{inference} block chooses between the zoom scheme and the sampler of Sec.~\ref{subsec:inference} and passes their settings through; the \texttt{condor} block holds the resources of one job. HTCondor is the scheduler supported at present; a Slurm backend is planned. We plan to implement gradient-based samplers such as the No-U-Turn sampler (NUTS)~\cite{Hoffman:2014nuts} and also an unmodelled approach, treating noise spectra in $\{X,Y,Z\}$ using free splines in a fully model agnostic way. 
+% \subsubsection{Configuration.} A run is specified by one YAML file. Every key has a documented default and a key the package does not recognise is an error rather than a silent omission. Its outline is
+% \begin{lstlisting}
+% general:
+%   input_file:  processed.h5   # MojitoProcessor
+%   output_directory: results/
+%   n_segments:  all            # or an integer
+%   use_jax:     true
+% prior:
+%   width_dex:   20.0           # per knot, log10
+% inference:
+%   method:      mle            # or mcmc
+%   mle:  {n_starts: 100, n_rounds: 3}
+%   mcmc: {nwalkers: 40, ntemps: 3, nsteps: 2000}
+% modelled:
+%   science_band: {f_min: 1.0e-4, f_max: 1.0e-1}
+%   instrument:   {...}         # seed spectra
+%   knots:        {n_oms_knots: 8}
+%   conditioning_response: {enabled: true}
+%   windowed_covariance:   {enabled: true}
+%   geometry:     {n_ltt_epochs: 8}
+%   mask:         {enabled: false}
+% condor: {request_memory: 4 GB, request_cpus: 1}
+% \end{lstlisting}
+% The \texttt{modelled} block is Secs.~\ref{subsec:splines}--\ref{subsec:window}: the science band, the seed spectra of Eqs.~\eqref{eq:psd_seed_tm}--\eqref{eq:psd_seed_oms} that place the knots and anchor the ghosts, the knot count, the three ingredients of the data model, each of which can be switched off to reproduce a model that lacks it, the number of epochs over which the geometry is averaged, and the optional mask of bins. This latter facility could be used to account for short transient spikes in the noise spectra in the frequency domain, perhaps as a result of calibration effects (spectral lines).  The \texttt{inference} block chooses between the zoom scheme and the sampler of Sec.~\ref{subsec:inference} and passes their settings through; the \texttt{condor} block holds the resources of one job. HTCondor is the scheduler supported at present; a Slurm backend is planned. We plan to implement gradient-based samplers such as the No-U-Turn sampler (NUTS)~\cite{Hoffman:2014nuts} and also an unmodelled approach, treating noise spectra in $\{X,Y,Z\}$ using free splines in a fully model agnostic way. 
 
 
-\subsubsection{Running.} The segments are treated as independent records, which Ref.~\cite{Burke:2025bun} showed to be a safe approximation, so the pipeline runs them as independent jobs:
-\begin{lstlisting}
-lisa-noise-pipe submit  --config run.yaml \
-                        --scheduler condor --submit
-lisa-noise-pipe collect --config run.yaml
-\end{lstlisting}
-\texttt{submit} writes, for HTCondor, one submit file per segment and a DAGMan DAG whose final node is the collection step, and submits the DAG with \texttt{condor\_submit\_dag}. The files are kept, so the DAG can also be inspected and submitted by hand. No scheduler is needed for a month of data: \texttt{lisa-noise-pipe run --config run.yaml} works through the segments one after another on a laptop, and \texttt{--segment k} runs a single one; the scheduler jobs execute exactly this command. A segment whose output already exists is skipped, so an interrupted run resumes where it stopped. A month of data is four jobs and a mission a few hundred, each of which loads its segment, sets up the model in some forty seconds and runs the inference at the cost of Fig.~\ref{fig:cost}.
+% \subsubsection{Running.} The segments are treated as independent records, which Ref.~\cite{Burke:2025bun} showed to be a safe approximation, so the pipeline runs them as independent jobs:
+% \begin{lstlisting}
+% lisa-noise-pipe submit  --config run.yaml \
+%                         --scheduler condor --submit
+% lisa-noise-pipe collect --config run.yaml
+% \end{lstlisting}
+% \texttt{submit} writes, for HTCondor, one submit file per segment and a DAGMan DAG whose final node is the collection step, and submits the DAG with \texttt{condor\_submit\_dag}. The files are kept, so the DAG can also be inspected and submitted by hand. No scheduler is needed for a month of data: \texttt{lisa-noise-pipe run --config run.yaml} works through the segments one after another on a laptop, and \texttt{--segment k} runs a single one; the scheduler jobs execute exactly this command. A segment whose output already exists is skipped, so an interrupted run resumes where it stopped. A month of data is four jobs and a mission a few hundred, each of which loads its segment, sets up the model in some forty seconds and runs the inference at the cost of Fig.~\ref{fig:cost}.
 
-\subsubsection{Output.} Each job writes \texttt{segment\_k.h5}, with four groups. \texttt{metadata} records the model, the inference method, the science band and the parameter names. \texttt{geometry} records the epoch $t_0$ and duration of the segment and the six light travel times at each of the $n_e$ epochs over which the kernels were averaged. \texttt{inference} holds the result: for the zoom scheme, the seventeen knot values at the maximum of the likelihood and the optimiser's diagnostics (convergence, iterations, log-likelihood, wall time); for the sampler, the cold chain, every walker at every step, with the highest-likelihood sample and the acceptance fraction. \texttt{extras} records what the model was built from: the knot frequencies and seed values, the taper and the conditioning. The file does not hold the data, neither the time series nor their transforms, which is why a segment's result is some \SI{20}{kB} without samples. \texttt{collect} computes nothing: it copies each \texttt{segment\_k.h5} into a group of \texttt{combined\_results.h5}, so that one file covers the full length of analysed data and the functions below can select a segment by epoch. This file is the final product -- the knot values and light travel times in it are all that the covariance needs. 
+% \subsubsection{Output.} Each job writes \texttt{segment\_k.h5}, with four groups. \texttt{metadata} records the model, the inference method, the science band and the parameter names. \texttt{geometry} records the epoch $t_0$ and duration of the segment and the six light travel times at each of the $n_e$ epochs over which the kernels were averaged. \texttt{inference} holds the result: for the zoom scheme, the seventeen knot values at the maximum of the likelihood and the optimiser's diagnostics (convergence, iterations, log-likelihood, wall time); for the sampler, the cold chain, every walker at every step, with the highest-likelihood sample and the acceptance fraction. \texttt{extras} records what the model was built from: the knot frequencies and seed values, the taper and the conditioning. The file does not hold the data, neither the time series nor their transforms, which is why a segment's result is some \SI{20}{kB} without samples. \texttt{collect} computes nothing: it copies each \texttt{segment\_k.h5} into a group of \texttt{combined\_results.h5}, so that one file covers the full length of analysed data and the functions below can select a segment by epoch. This file is the final product -- the knot values and light travel times in it are all that the covariance needs. 
 
-\subsubsection{Verification.} Before a covariance is handed on, the fit should be checked against the data it was made from, and the check is the one of Sec.~\ref{subsec:window}. For any segment,
-\begin{lstlisting}
-lisa-noise-verify --config run.yaml --segment k \
-                  --output segment_k.png
-\end{lstlisting}
-reads the segment's result (the \texttt{segment\_k.h5} file) and the analysed data file named in the configuration and rebuilds the data model the segment was fitted with. It then plots, in the $\{X,Y,Z\}$ and $\{A,E,T\}$ bases, the periodogram of the segment against the fitted instrument covariance, the fitted data model and, when samples exist, the posterior band, with the distribution of $q_j$ against the Gamma law. 
+% \subsubsection{Verification.} Before a covariance is handed on, the fit should be checked against the data it was made from, and the check is the one of Sec.~\ref{subsec:window}. For any segment,
+% \begin{lstlisting}
+% lisa-noise-verify --config run.yaml --segment k \
+%                   --output segment_k.png
+% \end{lstlisting}
+% reads the segment's result (the \texttt{segment\_k.h5} file) and the analysed data file named in the configuration and rebuilds the data model the segment was fitted with. It then plots, in the $\{X,Y,Z\}$ and $\{A,E,T\}$ bases, the periodogram of the segment against the fitted instrument covariance, the fitted data model and, when samples exist, the posterior band, with the distribution of $q_j$ against the Gamma law. 
 
-\subsubsection{The covariance.} 
-% Two covariances come out of a fit, and which one a downstream analysis should take depends on the data it analyses. The instrument covariance $\bSigma_{\rm inst}(f)$ of Eq.~\eqref{eq:kernel_factorisation} is a property of the instrument at the epoch of the segment, a smooth function that can be evaluated on any frequency grid. The data model $\bSigma_{\rm data}(f_j)$ of Eq.~\eqref{eq:data_model_cov} is the covariance of the conditioned, tapered segment in the processed file: it carries the response, the aliased power and the taper of that conditioning, and it lives on that segment's DFT grid, on which the taper convolution is defined. 
-The package returns either:
-\begin{lstlisting}[language=Python]
-from lisa_noise.io import get_XYZ_cov, get_XYZ_data_cov
-C = get_XYZ_cov("combined_results.h5", f, t)
-# instrument covariance C(f) on any grid f
-f_seg, C_data = get_XYZ_data_cov("combined_results.h5", t)
-# data model on the segment's own grid
-\end{lstlisting}
-Both select the segment whose interval $[t_0, t_0 + T_{\rm seg})$ contains \texttt{t} (or, outside every segment, the one whose midpoint is nearest), rebuild the two splines from its knot values and the kernels from its light travel times, averaged over the segment as in Sec.~\ref{subsec:links_to_tdi}, and return a Hermitian $3\times 3$ matrix at every frequency in the convention of Eq.~\eqref{eq:csd_convention}: the PSDs of the three channels on the diagonal and the cross-spectra off it, with the correlations between channels and the zeros of the transfer at the light travel times of that segment. The covariance is therefore that of the segment as a whole, not of the instant \texttt{t}; an analysis that partitions the data differently inherits the knot values and should rebuild the kernels for its own segments. An analysis that consumes the same conditioned segments, a global fit run on the \texttt{MojitoProcessor} product, should take $\bar{\bSigma}_{\rm data}$. It is the covariance that whitens those data, provided the signal templates are passed through the same filters, decimation and taper, so that the conditioning is applied once, to data and templates alike, and modelled once, in the covariance. An analysis that conditions its own data, with other segment lengths, another taper or none, or in a time--frequency basis, should take $\bar{\bSigma}_{\rm inst}$ and fold in its own conditioning. In both cases the covariance is that at the maximum of the likelihood. When the sampler was run, the samples exist in the same file and a posterior band follows from evaluating the same functions on a subset of them.
+% \subsubsection{The covariance.} 
+% % Two covariances come out of a fit, and which one a downstream analysis should take depends on the data it analyses. The instrument covariance $\bSigma_{\rm inst}(f)$ of Eq.~\eqref{eq:kernel_factorisation} is a property of the instrument at the epoch of the segment, a smooth function that can be evaluated on any frequency grid. The data model $\bSigma_{\rm data}(f_j)$ of Eq.~\eqref{eq:data_model_cov} is the covariance of the conditioned, tapered segment in the processed file: it carries the response, the aliased power and the taper of that conditioning, and it lives on that segment's DFT grid, on which the taper convolution is defined. 
+% The package returns either:
+% \begin{lstlisting}[language=Python]
+% from lisa_noise.io import get_XYZ_cov, get_XYZ_data_cov
+% C = get_XYZ_cov("combined_results.h5", f, t)
+% # instrument covariance C(f) on any grid f
+% f_seg, C_data = get_XYZ_data_cov("combined_results.h5", t)
+% # data model on the segment's own grid
+% \end{lstlisting}
+% Both select the segment whose interval $[t_0, t_0 + T_{\rm seg})$ contains \texttt{t} (or, outside every segment, the one whose midpoint is nearest), rebuild the two splines from its knot values and the kernels from its light travel times, averaged over the segment as in Sec.~\ref{subsec:links_to_tdi}, and return a Hermitian $3\times 3$ matrix at every frequency in the convention of Eq.~\eqref{eq:csd_convention}: the PSDs of the three channels on the diagonal and the cross-spectra off it, with the correlations between channels and the zeros of the transfer at the light travel times of that segment. The covariance is therefore that of the segment as a whole, not of the instant \texttt{t}; an analysis that partitions the data differently inherits the knot values and should rebuild the kernels for its own segments. An analysis that consumes the same conditioned segments, a global fit run on the \texttt{MojitoProcessor} product, should take $\bar{\bSigma}_{\rm data}$. It is the covariance that whitens those data, provided the signal templates are passed through the same filters, decimation and taper, so that the conditioning is applied once, to data and templates alike, and modelled once, in the covariance. An analysis that conditions its own data, with other segment lengths, another taper or none, or in a time--frequency basis, should take $\bar{\bSigma}_{\rm inst}$ and fold in its own conditioning. In both cases the covariance is that at the maximum of the likelihood. When the sampler was run, the samples exist in the same file and a posterior band follows from evaluating the same functions on a subset of them.
 \section{The sampled posterior of the knots}
 \label{app:corner}
 

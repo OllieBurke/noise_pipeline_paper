@@ -114,6 +114,7 @@ def main(segment: int = 0) -> None:
 
     # ── 1. single start from the seed ───────────────────────────────────────
     lb, ub = S.bounds
+    objective(S.x0)  # first call compiles the objective (about 1.5 s); that is set-up, not fit time
     t = time.perf_counter()
     r = lbfgsb(objective, S.x0, lb, ub, TOL)
     t_single = time.perf_counter() - t
