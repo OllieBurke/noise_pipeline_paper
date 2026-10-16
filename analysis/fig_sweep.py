@@ -1,15 +1,19 @@
-"""The fits across the month: one panel figure from the four per-segment MLE runs.
+"""The fits across the month: the whitened residual of each segment's fit.
 
-Reads ``paper/output/mle_segment{0..3}.npz`` and writes
-``paper/figures/fig_sweep.png`` and ``paper/output/sweep.json``:
+Reads ``output/mle_segment{0..3}.npz`` and writes ``figures/paper/fig_sweep.png``
+and ``output/sweep.json``.
 
-(a) recovered knot values (single start and zoom) against the injected values,
-    segment by segment;
-(b) the frequency of the first zero of the X transfer in each segment's
-    instrument covariance against c/(4 L̄) from the stored light travel times;
-(c) wall time of the single start and of the zoom scheme per segment.
+The figure: the histogram of the whitened residual q_j at the zoom maximum of
+each of the four segments, over the 60 420 bins of its band, against the
+Gamma(3, 1) law with the +-2 sigma Poisson scatter of such a histogram as a band.
+The pull statistics of the histogram bins go to the JSON.
 
-Usage: ``.venv/bin/python paper/fig_sweep.py``
+The JSON: the numbers quoted in Sec. V D, the departures of the single start
+and the zoom maximum from the injected knots, the drift of the first zero of X
+across the month against c/(4 L̄) from the stored light travel times, and the
+wall times per segment.
+
+Usage: ``.venv/bin/python fig_sweep.py``
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ from __future__ import annotations
 import json
 
 import numpy as np
+from scipy import stats
 
 import matplotlib
 
@@ -25,17 +30,46 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from common import FIG, OUT, save_json, setup  # noqa: E402
 
-plt.rcParams.update(
-    {
-        "font.size": 9,
-        "axes.grid": True,
-        "grid.alpha": 0.3,
-        "figure.dpi": 150,
-        "savefig.bbox": "tight",
-    }
-)
+plt.rcParams.update({"axes.grid": True, "grid.alpha": 0.3, "savefig.dpi": 150})
 
 SEGMENTS = (0, 1, 2, 3)
+COLORS = ("C0", "C1", "C2", "C4")
+LAB, TICK, LEG, TITLE = 14, 12, 11, 13
+
+
+def fig_residuals(q: dict[int, np.ndarray]) -> None:
+    """The four histograms of q_j inside the band about the Gamma(3, 1) law."""
+    n = q[SEGMENTS[0]].size
+    edges = np.linspace(0, 20, 101)
+    dq = edges[1] - edges[0]
+    mid = 0.5 * (edges[1:] + edges[:-1])
+    mu = n * np.diff(stats.gamma.cdf(edges, 3.0))  # expected count per histogram bin
+    dens, sig = mu / (n * dq), np.sqrt(mu) / (n * dq)  # the law and its Poisson scatter, as densities
+    counts = {s: np.histogram(q[s], bins=edges)[0] for s in SEGMENTS}
+    grid = np.linspace(0, 20, 400)
+    fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=150)
+    ax.fill_between(mid, np.clip(dens - 2 * sig, 1e-9, None), dens + 2 * sig, color="C3", alpha=0.25, lw=0,
+                    label=r"$\Gamma(3,1)$, $\pm 2\sigma$")
+    ax.plot(grid, stats.gamma.pdf(grid, 3.0), color="C3", lw=1.8)
+    for s, c in zip(SEGMENTS, COLORS):
+        ax.step(edges, np.r_[counts[s], counts[s][-1]] / (n * dq), where="post", color=c, lw=1.1, label=f"segment {s}")
+    ax.set_yscale("log")
+    ax.set_ylim(1e-6, 1)
+    ax.set_xlim(0, 20)
+    ax.set_ylabel(r"$p(q_j)$", fontsize=LAB)
+    ax.tick_params(labelsize=TICK)
+    ax.set_title("whitened residual at the zoom MLE, four segments", fontsize=TITLE)
+    ax.legend(fontsize=LEG, loc="upper right")
+    ax.set_xlabel(r"$q_j$", fontsize=LAB)
+    fig.tight_layout()
+    fig.savefig(FIG / "fig_sweep.png")
+    plt.close(fig)
+    print("written", FIG / "fig_sweep.png")
+    ok = mu >= 5  # the pull statistics, where the Poisson scatter is meaningful
+    return {s: dict(mean=float(q[s].mean()),
+                    pull_rms=float(((counts[s][ok] - mu[ok]) / np.sqrt(mu[ok])).std()),
+                    pull_max=float(np.abs((counts[s][ok] - mu[ok]) / np.sqrt(mu[ok])).max()))
+            for s in SEGMENTS}
 
 
 def main() -> None:
@@ -47,48 +81,11 @@ def main() -> None:
         )
         setups[s] = setup(s)  # needed for the LTTs and the instrument covariance
     S0 = setups[0]
-    names, x0 = list(S0.names), runs[0]["npz"]["x0"]
-    ndim = x0.size
+    x0 = runs[0]["npz"]["x0"]
     t0s = np.array([setups[s].t0 for s in SEGMENTS])
     days = (t0s - t0s[0]) / 86400.0
 
-    fig = plt.figure(figsize=(11, 8))
-    gs = fig.add_gridspec(2, 2, height_ratios=[1.3, 1], hspace=0.35, wspace=0.25)
-
-    # (a) knot values per segment
-    ax = fig.add_subplot(gs[0, :])
-    xi = np.arange(ndim)
-    for k, s in enumerate(SEGMENTS):
-        z = runs[s]["npz"]
-        off = (k - 1.5) * 0.18
-        ax.plot(
-            xi + off,
-            z["x_single"] - x0,
-            "o",
-            ms=4.5,
-            color=f"C{k}",
-            label=f"segment {s}: single start",
-        )
-        ax.plot(
-            xi + off, z["x_zoom20"] - x0, "x", ms=6, mew=1.4, color=f"C{k}", alpha=0.7
-        )
-    ax.plot([], [], "kx", ms=6, mew=1.4, label="zoom, $\\pm10$ in $\\log_{10}$ (crosses)")
-    ax.axhline(0, color="k", lw=0.8)
-    ax.axvline(S0.n_free_tma - 0.5, color="0.6", lw=0.8, ls=":")
-    ax.set_xticks(xi)
-    ax.set_xticklabels(
-        [n.replace("tma_", "tm$_{").replace("oms_", "oms$_{") + "}$" for n in names],
-        fontsize=11,
-    )
-    ax.tick_params(axis="y", labelsize=13)
-    ax.set_xlabel("knot", fontsize=15)
-    ax.set_ylabel("fit − injected [$\\log_{10}$]", fontsize=15)
-    ax.set_ylim(-1.6, 1.6)
-    ax.legend(fontsize=12, ncol=3, loc="upper left")
-    ax.set_title("recovered knots on the four segments", fontsize=16)
-
-    # (b) first zero of X against c/(4 L̄)
-    ax = fig.add_subplot(gs[1, 0])
+    # the first zero of X against c/(4 L̄), for the text
     f_zero, f_pred = [], []
     for s in SEGMENTS:
         S = setups[s]
@@ -101,41 +98,13 @@ def main() -> None:
         f_pred.append(1.0 / (4.0 * L_bar))
     f_zero, f_pred = np.array(f_zero), np.array(f_pred)
     df = 1.0 / (S0.N * S0.dt)
-    ax.plot(
-        days,
-        f_zero * 1e3,
-        "o",
-        color="C3",
-        label="zero of the fitted $[\\bar{\\mathbf{\\Sigma}}_{\\mathrm{inst}}]_{XX}$",
-    )
-    ax.plot(
-        days, f_pred * 1e3, "k--", lw=0.9, label=r"$1/(4\bar{d})$ from the stored LTTs"
-    )
-    ax.set_xlabel("segment start [days]", fontsize=15)
-    ax.set_ylabel("first zero [mHz]", fontsize=15)
-    ax.tick_params(labelsize=13)
-    ax.legend(fontsize=12)
-    ax.set_title(f"drift of the first zero (1 bin = {df * 1e3:.4f} mHz)", fontsize=16)
-
-    # (c) wall times
-    ax = fig.add_subplot(gs[1, 1])
     t_single = [runs[s]["js"]["single"]["time"] for s in SEGMENTS]
     t_zoom = [runs[s]["js"]["zoom_20"]["time"] for s in SEGMENTS]
     t_setup = [runs[s]["js"]["setup_seconds"] for s in SEGMENTS]
-    w = 0.25
-    ax.bar(np.array(SEGMENTS) - w, t_setup, w, color="0.6", label="set-up")
-    ax.bar(np.array(SEGMENTS), t_single, w, color="C0", label="single start")
-    ax.bar(np.array(SEGMENTS) + w, t_zoom, w, color="C3", label="zoom, $\\pm10$ in $\\log_{10}$")
-    ax.set_yscale("log")
-    ax.set_ylim(1, 2e4)
-    ax.set_xticks(SEGMENTS)
-    ax.tick_params(labelsize=13)
-    ax.set_xlabel("segment", fontsize=15)
-    ax.set_ylabel("wall time [s]", fontsize=15)
-    ax.legend(fontsize=12, loc="upper left", ncol=3, columnspacing=0.8, handlelength=1.2)
-    ax.set_title("cost per segment", fontsize=16)
-    fig.savefig(FIG / "fig_sweep.png")
-    plt.close(fig)
+
+    # the whitened residual at each segment's zoom maximum
+    q = {s: setups[s].whitened(np.asarray(setups[s].model(setups[s].freq, runs[s]["npz"]["x_zoom20"]))) for s in SEGMENTS}
+    residuals = fig_residuals(q)
 
     summary = dict(
         segments=list(SEGMENTS),
@@ -188,6 +157,7 @@ def main() -> None:
         laplace_positive_definite=[
             bool(runs[s]["js"]["laplace"]["positive_definite"]) for s in SEGMENTS
         ],
+        whitened_residual=residuals,
     )
     save_json(OUT / "sweep.json", summary)
     print(json.dumps(summary, indent=1))
