@@ -308,8 +308,3 @@ def save_json(path: Path, obj: dict) -> None:
         return str(o)
 
     path.write_text(json.dumps(obj, indent=2, default=default))
-
-
-def timer() -> Callable[[], float]:
-    t = time.perf_counter()
-    return lambda: time.perf_counter() - t

@@ -9,9 +9,7 @@ the log-likelihood there. The record is cached in
 Draws ``fig_zoom.png`` (Fig. ``fig:zoom``), one column, two panels: the
 log-likelihood of every end point relative to the polished maximum, round by
 round; and the plane of the two least constrained knots, with the nested boxes
-of the rounds and the end points closing in. Alternatives kept in the module
-and not drawn by default: ``fig_2d`` (one panel per round), ``fig_funnel``,
-``fig_knots``.
+of the rounds and the end points closing in.
 
 Usage: ``.venv/bin/python fig_zoom.py [out_dir]`` (default ``../figures/paper``)
 """
@@ -28,7 +26,6 @@ import matplotlib.ticker
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib.colors import LogNorm  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
 from common import FIG, OUT, SEED, setup  # noqa: E402
@@ -116,117 +113,6 @@ def top_k(rnd, conv, logl, r):
     return idx[np.argsort(logl[idx])[::-1][:TOP_K]]
 
 
-# ── 1. the plane of two knots, one panel per round ───────────────────────────
-
-
-def fig_2d(h: dict, pair: tuple[str, str], name: str) -> None:
-    rnd, cen, conv, logl, x0, x, b_rnd, b_cen, b_lb, b_ub = unpack(h)
-    names = list(h["names"])
-    i, j = names.index(pair[0]), names.index(pair[1])
-    lmax = h["logL_polish"]
-    dl = np.clip(lmax - logl, 1e-2, None)
-    norm = LogNorm(1e-2, 1e6)
-    fig, axes = plt.subplots(1, N_ROUNDS, figsize=(13.5, 4.6), dpi=150)
-    for r, ax in enumerate(axes):
-        sb = b_rnd == r
-        for lb_, ub_ in zip(b_lb[sb], b_ub[sb]):
-            ax.add_patch(Rectangle((lb_[i], lb_[j]), ub_[i] - lb_[i], ub_[j] - lb_[j], fill=False, ec="0.3", lw=1.2, ls="--"))
-        s = rnd == r
-        ax.plot(x0[s, i], x0[s, j], "o", mfc="none", mec="0.6", ms=4, label="start")
-        sc = ax.scatter(x[s, i], x[s, j], c=dl[s], cmap="viridis_r", norm=norm, s=28, zorder=3, label="end point")
-        for a, b in zip(x0[s], x[s]):
-            ax.plot([a[i], b[i]], [a[j], b[j]], color="0.75", lw=0.4, zorder=1)
-        if r + 1 < N_ROUNDS:
-            k = top_k(rnd, conv, logl, r)
-            ax.plot(x[k, i], x[k, j], "*", color="C3", ms=14, mec="k", mew=0.6, zorder=4, label=f"best {TOP_K}, centres of the next boxes")
-            sb2 = b_rnd == r + 1
-            for lb_, ub_ in zip(b_lb[sb2], b_ub[sb2]):
-                ax.add_patch(Rectangle((lb_[i], lb_[j]), ub_[i] - lb_[i], ub_[j] - lb_[j], fill=False, ec="C3", lw=1.4))
-        ax.plot(h["x0"][i], h["x0"][j], "+", color="k", ms=14, mew=2, zorder=5, label="injected")
-        lo = np.minimum(b_lb[sb][:, [i, j]].min(0), x0[s][:, [i, j]].min(0))
-        hi = np.maximum(b_ub[sb][:, [i, j]].max(0), x0[s][:, [i, j]].max(0))
-        pad = 0.06 * (hi - lo)
-        ax.set_xlim(lo[0] - pad[0], hi[0] + pad[0])
-        ax.set_ylim(lo[1] - pad[1], hi[1] + pad[1])
-        half = (h["ub"][i] - h["lb"][i]) * ZOOM**r / 2
-        ax.set_title(f"round {r + 1}: {s.sum()} starts in {sb.sum()} box{'es' if sb.sum() > 1 else ''} of $\\pm{half:g}$", fontsize=TITLE)
-        ax.set_xlabel(rf"$\lambda$({pair[0]})", fontsize=LAB)
-        ax.tick_params(labelsize=TICK)
-    axes[0].set_ylabel(rf"$\lambda$({pair[1]})", fontsize=LAB)
-    axes[0].legend(fontsize=LEG - 1, loc="upper left", framealpha=0.95)
-    cb = fig.colorbar(sc, ax=axes, pad=0.01, fraction=0.03)
-    cb.set_label(r"$\ln\mathcal{L}_{\max} - \ln\mathcal{L}$ at the end point", fontsize=LAB)
-    cb.ax.tick_params(labelsize=TICK)
-    fig.savefig(OUT_DIR / name, bbox_inches="tight")
-    plt.close(fig)
-    print("written", OUT_DIR / name)
-
-
-# ── 2. the funnel: log-likelihood of every end point, round by round ────────
-
-
-def fig_funnel(h: dict) -> None:
-    rnd, cen, conv, logl, x0, x, *_ = unpack(h)
-    lmax = h["logL_polish"]
-    dl = np.clip(lmax - logl, 1e-2, None)
-    rng = np.random.default_rng(0)
-    fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=150)
-    for r in range(N_ROUNDS):
-        s = rnd == r
-        jit = rng.uniform(-0.22, 0.22, s.sum())
-        ax.plot(r + jit, dl[s], "o", color="C0", ms=4, alpha=0.7, label="end point of a start" if r == 0 else None)
-        if r + 1 < N_ROUNDS:
-            k = top_k(rnd, conv, logl, r)
-            ax.plot(np.full(k.size, r), dl[k], "*", color="C3", ms=13, mec="k", mew=0.6, zorder=4,
-                    label=f"best {TOP_K}, centres of the next boxes" if r == 0 else None)
-        half = (h["ub"][0] - h["lb"][0]) * ZOOM**r / 2
-        ax.text(r, 3e6, f"{s.sum()} starts\n$\\pm{half:g}$ dex", ha="center", va="top", fontsize=TICK)
-    ax.plot([N_ROUNDS], [1e-2], "D", color="k", ms=8, zorder=5, label="polished maximum")
-    ax.set_yscale("log")
-    ax.set_ylim(5e-3, 5e6)
-    ax.set_xticks(range(N_ROUNDS + 1))
-    ax.set_xticklabels([f"round {r + 1}" for r in range(N_ROUNDS)] + ["polish"], fontsize=TICK)
-    ax.tick_params(axis="y", labelsize=TICK)
-    ax.set_ylabel(r"$\ln\mathcal{L}_{\max} - \ln\mathcal{L}$", fontsize=LAB)
-    ax.legend(fontsize=LEG, loc="lower left", framealpha=0.95)
-    fig.tight_layout()
-    fig.savefig(OUT_DIR / "fig_zoom_funnel.png")
-    plt.close(fig)
-    print("written", OUT_DIR / "fig_zoom_funnel.png")
-
-
-# ── 3. per knot, the spread of the end points per round ──────────────────────
-
-
-def fig_knots(h: dict) -> None:
-    rnd, cen, conv, logl, x0, x, b_rnd, b_cen, b_lb, b_ub = unpack(h)
-    n = int(h["ndim"])
-    d = x - h["x0"]  # end points relative to the injected values
-    fig, ax = plt.subplots(figsize=(6.4, 4.6), dpi=150)
-    off = np.linspace(-0.3, 0.3, N_ROUNDS)
-    for r in range(N_ROUNDS):
-        s = rnd == r
-        lo, hi = np.percentile(d[s], [0, 100], axis=0)
-        ax.vlines(np.arange(n) + off[r], lo, hi, color=f"C{r}", lw=4, alpha=0.8, label=f"round {r + 1}, {s.sum()} end points")
-    ax.plot(np.arange(n), h["x_polish"] - h["x0"], "k*", ms=9, zorder=4, label="polished maximum")
-    ax.axhline(0, color="k", lw=0.8)
-    ax.set_xticks(range(n))
-    ax.set_xticklabels([nm.replace("tma_", "tm$_").replace("oms_", "oms$_") + "$" for nm in h["names"]], rotation=60, fontsize=TICK - 2)
-    ax.set_ylabel(r"$\lambda - \lambda_{\rm inj}$ [$\log_{10}$]", fontsize=LAB)
-    ax.tick_params(axis="y", labelsize=TICK)
-    ax.legend(fontsize=LEG, loc="upper left", framealpha=0.95)
-    fig.tight_layout()
-    fig.savefig(OUT_DIR / "fig_zoom_knots.png")
-    plt.close(fig)
-    print("written", OUT_DIR / "fig_zoom_knots.png")
-
-
-# ── 4. the paper's figure: the funnel over the nested boxes of one plane ──────
-
-ROUND_COLORS = ["0.45", "C1", "C2"]
-GOLD = dict(color="gold", mec="k", mew=0.8)
-
-
 def draw_funnel(ax, h: dict, rng) -> None:
     """Log-likelihood of every end point relative to the polished maximum, which sits at zero."""
     rnd, cen, conv, logl, *_ = unpack(h)
@@ -307,7 +193,6 @@ def main() -> None:
         s = rnd == r
         print(f"round {r + 1}: {s.sum()} starts, {conv[s].sum()} converged, "
               f"{(logl[s] > h['logL_polish'] - 10).sum()} within 10 of the maximum")
-    # alternatives, not in the paper: fig_2d (one panel per round), fig_funnel, fig_knots
     fig_zoom(h, ("tma_7", "tma_8"))  # the paper's figure
 
 

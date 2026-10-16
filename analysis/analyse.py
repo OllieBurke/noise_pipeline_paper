@@ -3,7 +3,6 @@
 Reads ``paper/output/mle_segment{k}.npz`` and ``mcmc_segment{k}.npz`` and writes
 
 - ``paper/figures/fig_mcmc_bands_csd.png`` cross-spectra (real parts) with posterior bands
-- ``paper/figures/fig_mle_vs_mcmc.png``    per-knot MLE vs posterior
 - ``paper/output/tables_segment{k}.tex``  LaTeX rows for the paper's tables
 - ``paper/output/analysis_segment{k}.json`` every number quoted in the text
 
@@ -218,39 +217,6 @@ def main(segment: int = 0) -> None:
             if row == 2:
                 axz.set_xlabel("f [Hz]", fontsize=8)
     fig.savefig(FIG / "fig_mcmc_bands_csd.png")
-    plt.close(fig)
-
-    # ── 3. MLE against the posterior, knot by knot ──────────────────────────
-    ndim = S.ndim
-    q16, q50, q84 = np.percentile(samples, [16, 50, 84], axis=0)
-    fig, ax = plt.subplots(figsize=(9, 3.6))
-    xi = np.arange(ndim)
-    ax.errorbar(
-        xi - 0.15,
-        q50 - x0,
-        yerr=[q50 - q16, q84 - q50],
-        fmt="o",
-        ms=3,
-        color="C1",
-        label="posterior median, 16–84%",
-    )
-    ax.errorbar(
-        xi + 0.15,
-        x_zoom - x0,
-        yerr=np.where(np.isfinite(sig_lap), sig_lap, 0),
-        fmt="s",
-        ms=3,
-        color="C3",
-        label="zoom MLE, $\\sigma_{\\mathrm{MLE}}$",
-    )
-    ax.plot(xi, x_single - x0, "^", ms=4, color="C0", label="single start")
-    ax.axhline(0, color="k", lw=0.8)
-    ax.set_xticks(xi)
-    ax.set_xticklabels(S.names, rotation=60, fontsize=7)
-    ax.set_ylabel("fit − injected [dex]")
-    ax.set_ylim(-1.5, 1.5)
-    ax.legend(fontsize=7)
-    fig.savefig(FIG / "fig_mle_vs_mcmc.png")
     plt.close(fig)
 
     # ── 4. whiteness of the whitened residual ───────────────────────────────

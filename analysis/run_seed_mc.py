@@ -11,8 +11,7 @@ Success means ending within 10 units of log-likelihood of the zoom maximum of
 the wall time, iterations, gradient evaluations, convergence flag and the
 departure of each knot from the zoom maximum are recorded.
 
-Outputs ``paper/output/seed_mc_segment{k}.json`` and the LaTeX rows
-``paper/output/table_seed_mc_segment{k}.tex``.
+Outputs ``output/seed_mc_segment{k}.json``, which ``fig_seed_mc.py`` draws.
 
 Usage: ``.venv/bin/python paper/run_seed_mc.py [segment] [n_starts]``
 """
@@ -131,24 +130,6 @@ def main(segment: int = 0, n_starts: int = 20) -> None:
         ),
     )
 
-    # LaTeX rows: half-width, reached, converged flag, median time, median iterations,
-    # median nfev, worst ΔlogL among failures, the knots that go astray.
-    lines = []
-    for row in results:
-        astray = (
-            ", ".join(f"{k} ({v})" for k, v in list(row["astray_counts"].items())[:3])
-            or "--"
-        )
-        fail = (
-            "--"
-            if np.isnan(row["dlogl_fail_median"])
-            else f"{row['dlogl_fail_median']:.0f}"
-        )
-        lines.append(
-            f"$\\pm{row['half_width']:g}$ & {row['n_success']}/{row['n']} & {row['n_converged']}/{row['n']} & "
-            f"{row['time_median']:.1f} & {row['nit_median']:.0f} & {row['nfev_median']:.0f} & {fail} & {astray} \\\\"
-        )
-    (OUT / f"table_seed_mc_segment{segment}.tex").write_text("\n".join(lines) + "\n")
     print("written", OUT / f"seed_mc_segment{segment}.json")
 
 

@@ -6,8 +6,6 @@
 - ``fig_mle_X.png``         the X channel: periodogram, the data model at the zoom
                             maximum (dashed) and its posterior median and 90% band,
                             over the band and within 4 mHz of each zero;
-- ``fig_whiteness_mle.png`` the whitened residual at the zoom maximum against the
-                            Gamma(3, 1) law.
 
 Encoding, the same throughout: black is the injected seed, red dashed the zoom
 maximum, green the posterior (solid median, shaded 90% band). The posterior
@@ -21,7 +19,6 @@ from __future__ import annotations
 import sys
 
 import numpy as np
-from scipy import stats
 
 import matplotlib
 
@@ -142,23 +139,6 @@ def fig_X(S, mleX, P, bandX, centres) -> None:
     save(fig, "fig_mle_X.png")
 
 
-def fig_whiteness(q) -> None:
-    fig, ax = plt.subplots(figsize=(6.4, 4.4), dpi=150)
-    grid = np.linspace(0, 20, 400)
-    n_bins = f"{q.size:,}".replace(",", " ")  # thin space as thousands separator
-    ax.hist(q, bins=120, range=(0, 20), density=True, color="0.6", label=f"whitened residual $q_j$, {n_bins} bins")
-    ax.plot(grid, stats.gamma.pdf(grid, 3.0), color=RED, lw=2.6, label=r"Gamma$(3, 1)$: $\frac{1}{2}\,q^{2}e^{-q}$")
-    ax.set_yscale("log")
-    ax.set_ylim(1e-6, 1)
-    ax.set_xlim(0, 20)
-    ax.set_xlabel(r"$q_j$", fontsize=LAB)
-    ax.set_ylabel(r"$p(q_j)$", fontsize=LAB)
-    ax.set_title("whitened residual at the zoom MLE", fontsize=TITLE)
-    ax.tick_params(labelsize=TICK)
-    ax.legend(fontsize=LEG, loc="upper right")
-    save(fig, "fig_whiteness_mle.png")
-
-
 def main(segment: int = 0) -> None:
     S = setup(segment)
     mle = np.load(OUT / f"mle_segment{segment}.npz")
@@ -175,7 +155,6 @@ def main(segment: int = 0) -> None:
 
     fig_spectra(S, x0, x_zoom, samples)
     fig_X(S, mleX, P, bandX, centres)
-    fig_whiteness(S.whitened(C_data))
 
 
 if __name__ == "__main__":

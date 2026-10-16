@@ -16,7 +16,7 @@ analysis/                   every script that produces a number, table or figure
 analysis/output/            their results on the paper's data set (JSON, npz, tex)
 analysis/output_beta5/      the same for the beta = 5 anti-alias filter
 figures/paper/              the figures main.tex includes, written by the scripts
-figures/pipeline.svg, .pdf  flow chart of the lisa-noise pipeline
+figures/pipeline.svg, .pdf  flow chart of the lisa-noise pipeline (documentation, not in the paper)
 figures/*.gif               animations for talks (zoom scheme, drift of a zero)
 archive/                    tutorial notebooks, notes and early figures; not maintained
 ```
@@ -75,12 +75,12 @@ The steps, in the order the script runs them:
 | `run_seed_mc.py` | single starts from random seeds in boxes of growing width |
 | `fig_zoom.py` | the zoom scheme re-run with every start recorded, and Fig. 9 |
 | `run_mcmc.py`, `bands.py` | the eryn chain and the posterior bands of the spectra |
-| `analyse.py` | cross-spectra and knot figures, the whiteness tests, the LaTeX tables |
-| `fig_mle_only.py`, `fig_mle_mcmc.py`, `fig_corner.py`, `fig_sweep.py`, `fig_response.py` | the remaining figures |
-| `beta_experiment.py`, `fig_conditioning.py` | the beta = 5 against 31 comparison and Fig. 1 |
+| `analyse.py` | the cross-spectra figure, the whiteness tests, the LaTeX table rows |
+| `fig_mle_only.py`, `fig_mle_mcmc.py`, `fig_corner.py`, `fig_sweep.py` | the remaining figures |
+| `beta_experiment.py`, `fig_conditioning.py` | the beta = 5 against 31 numbers, and Figs. 1, 3 and 6 |
 | `text_numbers.py` | the numbers quoted in the text |
 | `geometry_table.py`, `geometry_grid.py`, `geometry_long.py`, `fig_geometry_grid.py` | the frozen-against-averaged kernel tests and the (T, n_e) figure |
-| `imaginary_parts.py` | the real-parts-only covariance model of Appendix G |
+| `imaginary_parts.py` | the real-parts-only covariance model of Appendix E |
 
 Every figure and table caption in the paper names the script that produced
 it. `common.py` holds what the scripts share: the conditioned segment, the
@@ -91,9 +91,7 @@ figure scripts and the paper build from a clean clone without the data. The
 MCMC chain (`mcmc_segment0.npz`, 60 MB) and the logs are not committed;
 `run_mcmc.py` regenerates the chain in ten minutes.
 
-Optional scripts, not part of `run_all.sh`: `run_knots.py` (knot-placement
-study), `fig_zoom_gif.py`, `fig_zeros_gif.py` and `fig_zeros_data_gif.py`
-(the animations in `figures/`).
+Scripts that are not part of the paper, the knot-placement study `run_knots.py` and the animations for talks (`fig_zoom_gif.py`, `fig_zeros_gif.py`, `fig_zeros_data_gif.py` and their GIFs), are kept in `archive/talks/`; run them from `analysis/` with `PYTHONPATH=.` since they import the analysis modules.
 
 ## Building the paper
 

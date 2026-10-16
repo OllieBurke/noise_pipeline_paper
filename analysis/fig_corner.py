@@ -84,10 +84,10 @@ def overlay_mle(fig, dev, mle_dev, cov, bins: int) -> None:
                 ax.plot(mle_dev[j] + e[0], mle_dev[i] + e[1], color="C3", ls="--", lw=1.2)
             ax.plot(0.0, 0.0, "o", color="C3", mec="k", mew=0.5, ms=7, zorder=10)  # the truth
     fig.legend(
-        [Line2D([], [], color="C4", lw=1.6), Line2D([], [], color="k", lw=1.6),
-         Line2D([], [], color="C3", lw=1.6), Line2D([], [], color="C3", lw=1.6, ls="--")],
+        [Line2D([], [], color="C4", lw=3), Line2D([], [], color="k", lw=3),
+         Line2D([], [], color="C3", lw=3), Line2D([], [], color="C3", lw=3, ls="--")],
         ["MCMC", "injected", r"zoom MLE, $\lambda_{\rm MLE}$", r"Gaussian with covariance $\boldsymbol{\Gamma}^{-1}$"],
-        loc="upper right", bbox_to_anchor=(0.98, 0.98), fontsize=18, frameon=False,
+        loc="upper right", bbox_to_anchor=(0.98, 0.98), fontsize=30, frameon=False, handlelength=2.5,
     )
 
 

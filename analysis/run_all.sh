@@ -31,19 +31,17 @@ run run_mcmc_segment0 run_mcmc.py 0          # eryn chain, 80 000 cold samples; 
 run bands_chain bands.py 0                   # posterior bands of the spectra from the chain; 2 min
 
 # ── figures and tables from the stored results ───────────────────────────────
-run analyse_segment0 analyse.py 0            # fig_mcmc_bands_csd, fig_mle_vs_mcmc, tables_segment0.tex; 1 min
+run analyse_segment0 analyse.py 0            # fig_mcmc_bands_csd, tables_segment0.tex; 1 min
 run fig_mle_only fig_mle_only.py 0           # fig_model_ingredients; 1 min
-run fig_mle_mcmc fig_mle_mcmc.py 0           # fig_mle_spectra, fig_mle_X, fig_whiteness_mle; 1 min
+run fig_mle_mcmc fig_mle_mcmc.py 0           # fig_mle_spectra, fig_mle_X; 1 min
 run fig_corner fig_corner.py 0               # fig_corner_tm, fig_corner_oms; 1 min
 run fig_sweep fig_sweep.py                   # fig_sweep (the four segments); 3 min
-run fig_response fig_response.py 0           # fig_response; 1 min
 run beta_experiment beta_experiment.py       # beta = 5 against 31 numbers (reprocesses the data once); 2 min
-run fig_conditioning fig_conditioning.py     # fig_conditioning; 2 min
+run fig_conditioning fig_conditioning.py     # fig_data_vs_instrument, fig_averaged_zero, fig_data_model_zero; 2 min
 run text_numbers text_numbers.py             # the numbers quoted in the text; 2 min
 
 # ── the geometry of the kernels (Sec. IV B) ──────────────────────────────────
-run geometry_table geometry_table.py 0       # frozen against averaged kernels on the data; 5 min
-run fig_geometry_table fig_geometry_table.py # fig_geometry_table from those numbers; seconds
+run geometry_table geometry_table.py 0       # Table II, frozen against averaged kernels on the data; 5 min
 run imaginary_parts imaginary_parts.py       # real-parts-only covariance model (Appendix G numbers); 3 min
 run geometry_long geometry_long.py           # 14- and 28-day reprocessings and their residuals; 25 min
 run geometry_grid geometry_grid.py           # the (T, n_e) grid; 1 h
