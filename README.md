@@ -81,6 +81,8 @@ The steps, in the order the script runs them:
 | `text_numbers.py` | the numbers quoted in the text |
 | `geometry_table.py`, `geometry_grid.py`, `geometry_long.py`, `fig_geometry_grid.py` | the frozen-against-averaged kernel tests and the (T, n_e) figure |
 | `imaginary_parts.py` | the real-parts-only covariance model of Appendix E |
+| `export_covariance.py` | not part of the paper: the posterior-median noise model and the conditioned data of segment 0 as one `.npz`, under `output/handoff/`, for the companion paper |
+| `make_handoff_notebook.py` | not part of the paper: writes the standalone notebook (numpy and matplotlib only) that builds the covariance from that file, plots it against the data and whitens the data; `--check <dir>` runs its cells as a test |
 
 Every figure and table caption in the paper names the script that produced
 it. `common.py` holds what the scripts share: the conditioned segment, the
