@@ -23,7 +23,7 @@ for k in 0 1 2 3; do run "run_mle_segment$k" run_mle.py "$k"; done   # single st
 run timings_segment0 timings.py 0            # cost of a likelihood call and its gradient; 1 min
 run fig_cost fig_cost.py                     # fig_cost from the timings, fits and chain; seconds (needs run_mcmc below on a first run)
 run stages_segment0 stages.py 0              # whitened residual per stage of the data model; 2 min
-run fig_stages fig_stages.py                 # fig_stages_freq, fig_stages_hist from the same residuals; 1 min
+run fig_stages fig_stages.py                 # fig_stages_hist from the same residuals; 1 min
 run run_seed_mc_segment0 run_seed_mc.py 0    # single start from random seeds in boxes of growing width; 10 min
 run fig_seed_mc fig_seed_mc.py               # fig_seed_mc from those numbers; seconds
 run fig_zoom fig_zoom.py                     # re-runs the ±10 zoom scheme recording every start, then fig_zoom; 5 min
@@ -43,7 +43,6 @@ run text_numbers text_numbers.py             # the numbers quoted in the text; 2
 # ── the geometry of the kernels (Sec. IV B) ──────────────────────────────────
 run geometry_table geometry_table.py 0       # Table II, frozen against averaged kernels on the data; 5 min
 run imaginary_parts imaginary_parts.py       # real-parts-only covariance model (Appendix G numbers); 3 min
-run geometry_long geometry_long.py           # 14- and 28-day reprocessings and their residuals; 25 min
 run geometry_grid geometry_grid.py           # the (T, n_e) grid; 1 h
 run fig_geometry_grid fig_geometry_grid.py   # fig_geometry_grid from the grid; seconds
 echo "$(date '+%H:%M:%S') done"

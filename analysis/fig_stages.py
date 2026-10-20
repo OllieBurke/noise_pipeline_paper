@@ -4,14 +4,10 @@ The companion of ``stages.py`` (Table ``tab:stages``) in pictures, for the
 paper's beta = 31 data set, segment 0. The covariance is built up in four steps,
 the instrument covariance alone (averaged kernels, no conditioning), the taper
 convolution, the response added, the aliased power added (the full data model
-of Eq. (26)), and the per-bin whitened residual q_j, Gamma(3, 1) for a correct
-covariance, is drawn two ways:
-
-- ``fig_stages_freq.png``  the 41-bin running mean of q_j from 10 to 100 mHz;
-- ``fig_stages_hist.png``  the distribution of q_j over the band for each stage
-                           against the Gamma(3, 1) law.
-
-Both are sized for one column. The band means are in Table ``tab:stages``.
+of Eq. (18)), and the per-bin whitened residual q_j, Gamma(3, 1) for a correct
+covariance, is drawn as ``fig_stages_hist.png``, the distribution of q_j over
+the band for each stage against the Gamma(3, 1) law, sized for one column. The
+band means are in Table ``tab:stages``.
 
 The residuals are cached in ``output/stages_q_segment0.npz`` after the first run.
 
@@ -41,7 +37,6 @@ CACHE = OUT / "stages_q_segment0.npz"
 LABELS = ["instrument", "instrument + taper", "instrument + taper + filter", "instrument + taper + filter + aliased power"]
 COLORS = ["0.45", "C1", "C2", "C3"]
 LWS = [2.2, 1.6, 1.2, 0.9]
-WIN = 41
 
 
 def residuals() -> tuple[np.ndarray, np.ndarray, list[int]]:
@@ -63,30 +58,6 @@ def residuals() -> tuple[np.ndarray, np.ndarray, list[int]]:
     return S.freq, q, centres
 
 
-def running_mean(x: np.ndarray, n: int = WIN) -> np.ndarray:
-    return np.convolve(x, np.ones(n) / n, mode="same")
-
-
-def fig_freq(f: np.ndarray, q: np.ndarray, centres: list[int], path: Path) -> None:
-    fig, ax = plt.subplots(figsize=(6.4, 4.8), dpi=150)
-    for i, (c, lw, lab) in enumerate(zip(COLORS, LWS, LABELS)):
-        ax.plot(1e3 * f, running_mean(q[i]), color=c, lw=lw + 0.4, label=lab)
-    se = np.sqrt(3 / WIN)
-    ax.axhspan(3 - 2 * se, 3 + 2 * se, color="k", alpha=0.12, lw=0)
-    ax.axhline(3, color="k", lw=0.9)
-    for j in centres:
-        ax.axvline(1e3 * f[j], color="k", lw=0.6, ls=":", alpha=0.7)
-    ax.set_yscale("log"); ax.set_xlim(10, 100); ax.set_ylim(1.2, 1e7)
-    ax.set_xlabel("f [mHz]", fontsize=15)
-    ax.set_ylabel(r"$q_j$, running mean over 41 bins", fontsize=15)
-    ax.tick_params(labelsize=13)
-    ax.legend(loc="upper left", fontsize=12)
-    fig.tight_layout()
-    fig.savefig(path)
-    plt.close(fig)
-    print("written", path)
-
-
 def fig_hist(f: np.ndarray, q: np.ndarray, path: Path) -> None:
     fig, ax = plt.subplots(figsize=(6.4, 4.8), dpi=150)
     grid = np.linspace(0, 30, 600)
@@ -106,10 +77,9 @@ def fig_hist(f: np.ndarray, q: np.ndarray, path: Path) -> None:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    f, q, centres = residuals()
+    f, q, _ = residuals()
     for i, lab in enumerate(LABELS):
         print(f"{lab:>45s}: band mean {q[i].mean():10.4g}, above 30: {100 * np.mean(q[i] > 30):.3f}%")
-    fig_freq(f, q, centres, OUT_DIR / "fig_stages_freq.png")
     fig_hist(f, q, OUT_DIR / "fig_stages_hist.png")
 
 

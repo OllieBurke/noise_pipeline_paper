@@ -11,14 +11,13 @@ produced from one 30-day simulation by the scripts in `analysis/`.
 ## Layout
 
 ```
-main.tex, gremlins.bib      the paper (revtex4-2); build with latexmk -pdf main.tex
+main_arxiv_sub_1.tex        the paper as submitted (revtex4-2), no comments
+main.tex                    the same source with the working comments kept
+gremlins.bib                the references
 analysis/                   every script that produces a number, table or figure
 analysis/output/            their results on the paper's data set (JSON, npz, tex)
 analysis/output_beta5/      the same for the beta = 5 anti-alias filter
-figures/paper/              the figures main.tex includes, written by the scripts
-figures/pipeline.svg, .pdf  flow chart of the lisa-noise pipeline (documentation, not in the paper)
-figures/*.gif               animations for talks (zoom scheme, drift of a zero)
-archive/                    tutorial notebooks, notes and early figures; not maintained
+figures/paper/              the figures the paper includes, written by the scripts
 ```
 
 ## Requirements
@@ -50,7 +49,7 @@ not part of this one.
      401-tap Kaiser beta = 31 FIR, one day trimmed at each end, four 7-day
      segments, Tukey alpha = 0.05 taper). Table I of the paper lists the
      settings. `beta_experiment.py` writes this file from the raw one if it
-     is absent, and `geometry_long.py` writes the 14- and 28-day cuts.
+     is absent.
    - `processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5`: the same with beta = 5, the
      comparison data set.
 
@@ -69,17 +68,17 @@ The steps, in the order the script runs them:
 
 | script | what it produces |
 |---|---|
-| `run_mle.py k` | single-start and zoom-scheme maxima and the Laplace width on segment k |
+| `run_mle.py k` | single-start and zoom-scheme maxima and the Fisher-based width on segment k |
 | `timings.py` | cost of a likelihood call and its gradient |
 | `stages.py` | whitened residual per stage of the data model |
 | `run_seed_mc.py` | single starts from random seeds in boxes of growing width |
-| `fig_zoom.py` | the zoom scheme re-run with every start recorded, and Fig. 9 |
+| `fig_zoom.py` | the zoom scheme re-run with every start recorded, and the zoom figure |
 | `run_mcmc.py`, `bands.py` | the eryn chain and the posterior bands of the spectra |
 | `analyse.py` | the cross-spectra figure, the whiteness tests, the LaTeX table rows |
 | `fig_mle_only.py`, `fig_mle_mcmc.py`, `fig_corner.py`, `fig_sweep.py` | the remaining figures |
-| `beta_experiment.py`, `fig_conditioning.py` | the beta = 5 against 31 numbers, and Figs. 1, 3 and 6 |
+| `beta_experiment.py`, `fig_conditioning.py` | the beta = 5 against 31 numbers, and the data-against-instrument, averaged-zero and data-model figures |
 | `text_numbers.py` | the numbers quoted in the text |
-| `geometry_table.py`, `geometry_grid.py`, `geometry_long.py`, `fig_geometry_grid.py` | the frozen-against-averaged kernel tests and the (T, n_e) figure |
+| `geometry_table.py`, `geometry_grid.py`, `fig_geometry_grid.py` | the frozen-against-averaged kernel table and the (T, n_e) figure |
 | `imaginary_parts.py` | the real-parts-only covariance model of Appendix E |
 | `export_covariance.py` | not part of the paper: the posterior-median noise model and the conditioned data of segment 0 as one `.npz`, under `output/handoff/`, for the companion paper |
 | `make_handoff_notebook.py` | not part of the paper: writes the standalone notebook (numpy and matplotlib only) that builds the covariance from that file, plots it against the data and whitens the data; `--check <dir>` runs its cells as a test |
@@ -93,11 +92,10 @@ figure scripts and the paper build from a clean clone without the data. The
 MCMC chain (`mcmc_segment0.npz`, 60 MB) and the logs are not committed;
 `run_mcmc.py` regenerates the chain in ten minutes.
 
-Scripts that are not part of the paper, the knot-placement study `run_knots.py` and the animations for talks (`fig_zoom_gif.py`, `fig_zeros_gif.py`, `fig_zeros_data_gif.py` and their GIFs), are kept in `archive/talks/`; run them from `analysis/` with `PYTHONPATH=.` since they import the analysis modules.
-
 ## Building the paper
 
-    latexmk -pdf main.tex
+    latexmk -pdf main_arxiv_sub_1.tex
 
 needs revtex4-2, siunitx, empheq, fontawesome5 and the figures in
-`figures/paper/`.
+`figures/paper/`. `main.tex` builds to the same document and keeps the
+comments of the drafting.
