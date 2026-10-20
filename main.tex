@@ -106,8 +106,10 @@
 % The scripts that produce the figures and tables live in analysis/ of the
 % repository of this paper.
 \newcommand{\paperrepo}{https://github.com/OllieBurke/noise_pipeline_paper}
+\newcommand{\paperdoi}{10.5281/zenodo.23504465}
+\newcommand{\lisanoisedoi}{10.5281/zenodo.23501674}
 \DeclareRobustCommand{\srclink}[1]{%
-  \href{\paperrepo/blob/\lisanoisetag/analysis/#1}{\faGithub\,\texttt{\detokenize{#1}}}}
+  \href{https://doi.org/\paperdoi}{\faCode\,\texttt{\detokenize{#1}}}}
 % Figures produced by the example notebooks (to be replaced by paper/ scripts).
 \DeclareRobustCommand{\nblink}[1]{%
   \href{\lisanoiserepo/blob/\lisanoisetag/examples/modelled/notebooks/#1}{\faGithub\,\texttt{\detokenize{#1}}}}
@@ -1058,7 +1060,7 @@ The data here have no gaps, no glitches and no signals. Gaps could be treated th
 
 
 % \texttt{lisa-noise}~\cite{lisa_noise_2026}, is available at \url{\lisanoiserepo} 
-The analysis code, \texttt{lisa-noise}, has been assigned the DOI 10.5281/zenodo.23501674 and will be made available once our second paper~\cite{Hoy:2026aaa} is released. The scripts that produce every figure and table of this manuscript from the simulated data are in the \texttt{analysis} directory of \url{\paperrepo}. The conditioning package \texttt{MojitoProcessor}~\cite{Burke_MojitoProcessor_2026} is available on PyPI. The simulated data set can be regenerated with \texttt{lisainstrument}~\cite{bayle2023lisainstrument}, \texttt{lisaorbits}~\cite{Bayle_lisaorbits} and \texttt{pytdi}~\cite{Staab2022PyTDI} from the settings of Table~\ref{tab:sim_params}. The analysis further relies on \textsc{segwo}~\cite{Hartwig_segwo}, JAX~\cite{jax2018github}, \textsc{Eryn}~\cite{Karnesis:2023ras} and the scientific Python stack~\cite{harris2020array,2020SciPy-NMeth,Hunter:2007,corner}.
+The noise inference code, \texttt{lisa-noise}, is archived at \href{https://doi.org/\lisanoisedoi}{DOI \lisanoisedoi}. Access to the code is restricted until the companion paper~\cite{Hoy:2026aaa} is released, when the record will be opened. The scripts that produce every figure and table of this manuscript, the results they were built from and the source of the manuscript are openly archived at \href{https://doi.org/\paperdoi}{DOI \paperdoi}. The script behind each figure and table is named in its caption. The scripts import \texttt{lisa-noise} and run once its record is open. The conditioning package \texttt{MojitoProcessor}~\cite{Burke_MojitoProcessor_2026} is available on PyPI. The simulated data set can be regenerated with \texttt{lisainstrument}~\cite{bayle2023lisainstrument}, \texttt{lisaorbits}~\cite{Bayle_lisaorbits} and \texttt{pytdi}~\cite{Staab2022PyTDI} from the settings of Table~\ref{tab:sim_params}. The analysis further relies on \textsc{segwo}~\cite{Hartwig_segwo}, JAX~\cite{jax2018github}, \textsc{Eryn}~\cite{Karnesis:2023ras} and the scientific Python stack~\cite{harris2020array,2020SciPy-NMeth,Hunter:2007,corner}.
 
 \section{Acknowledgements}
 We thank the developers of the \texttt{mojito} package and appreciate the useful discussions amongst many within the LISA Distributed Data Processing Centre. O.B.\ thanks the L01, L2D and SIM coordination units for useful discussions, in particular the noise subgroup of L2D, and Quentin Baghi, Nikos Karnesis, Federico Pozzoli and Martina Muratore for many fruitful conversations. O.B.\ appreciates comments made on an early draft by Avi Vajpeyi. O.B.\ also salutes John Veitch for the tip-off about how to treat the zeros of the TDI transfer functions by incorporating the post-processing into the covariance matrix. O.B. and J.B. acknowledge financial support from the Grant UKRI972 awarded via the UK Space Agency and acknowledge computational support from the \emph{andromeda} HPC at the University of Glasgow. C.H.\ thanks the University of Portsmouth for support through the Dennis Sciama Fellowship. L.K.N.\ thanks the UKRI Future Leaders Fellowship for support through the grant UKRI2745.

@@ -11,8 +11,7 @@ produced from one 30-day simulation by the scripts in `analysis/`.
 ## Layout
 
 ```
-main_arxiv_sub_1.tex        the paper as submitted (revtex4-2), no comments
-main.tex                    the same source with the working comments kept
+main_arxiv_sub_1.tex        the paper as submitted (revtex4-2)
 gremlins.bib                the references
 analysis/                   every script that produces a number, table or figure
 analysis/output/            their results on the paper's data set (JSON, npz, tex)
@@ -24,7 +23,10 @@ figures/paper/              the figures the paper includes, written by the scrip
 
 The scripts import `lisa_noise` and read the data from a checkout of the
 [lisa-noise](https://github.com/uk-lisa-gs/lisa-noise) repository, which is
-not part of this one.
+not part of this one. `lisa-noise` is not yet public; it will be released
+with the companion paper (expected November 2026). Until then the scripts
+cannot be run, but `analysis/output/` holds the results every figure and
+table was built from.
 
 1. Clone `lisa-noise` and create its environment (`uv sync` installs the
    package in editable mode together with JAX, eryn, segwo and the rest).
@@ -97,5 +99,4 @@ MCMC chain (`mcmc_segment0.npz`, 60 MB) and the logs are not committed;
     latexmk -pdf main_arxiv_sub_1.tex
 
 needs revtex4-2, siunitx, empheq, fontawesome5 and the figures in
-`figures/paper/`. `main.tex` builds to the same document and keeps the
-comments of the drafting.
+`figures/paper/`.
