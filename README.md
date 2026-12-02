@@ -73,7 +73,8 @@ frequency, 0.10086 mHz (−27.822 and −16.459).
 ## Citation
 
 The scripts and results are archived at
-[DOI 10.5281/zenodo.23504465](https://doi.org/10.5281/zenodo.23504465).
+[DOI 10.5281/zenodo.23504464](https://doi.org/10.5281/zenodo.23504464),
+which resolves to the latest version.
 If you use them or `lisa-noise`, please cite the paper:
 
 ```bibtex

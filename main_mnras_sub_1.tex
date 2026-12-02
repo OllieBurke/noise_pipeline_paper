@@ -78,8 +78,7 @@
 \newcommand{\lisanoiserepo}{https://github.com/uk-lisa-gs/lisa-noise}
 \newcommand{\lisanoisetag}{paper-1}
 \newcommand{\paperrepo}{https://github.com/OllieBurke/noise_pipeline_paper}
-\newcommand{\paperdoi}{10.5281/zenodo.23504465}
-\newcommand{\lisanoisedoi}{10.5281/zenodo.23501674}
+\newcommand{\paperdoi}{10.5281/zenodo.23504464}
 \DeclareRobustCommand{\srclink}[1]{%
   \href{https://doi.org/\paperdoi}{\faCode\,\texttt{\detokenize{#1}}}}
 \DeclareRobustCommand{\nblink}[1]{%
@@ -554,7 +553,7 @@ We thank the developers of the \texttt{mojito} package and appreciate the useful
 
 \section*{Data Availability}
 
-The noise inference code, \texttt{lisa-noise}, is archived at \href{https://doi.org/\lisanoisedoi}{DOI \lisanoisedoi}. Access to the code is restricted until the companion paper~\citep{Hoy:2026aaa} is released, when the record will be opened. The scripts that produce every figure and table of this manuscript, the results they were built from and the source of the manuscript are openly archived at \href{https://doi.org/\paperdoi}{DOI \paperdoi}. The script behind each figure and table is named in its caption. The conditioning package \texttt{MojitoProcessor}~\citep{Burke_MojitoProcessor_2026} is available on PyPI. The simulated data set can be regenerated with \texttt{lisainstrument}~\citep{bayle2023lisainstrument}, \texttt{lisaorbits}~\citep{Bayle_lisaorbits} and \texttt{pytdi}~\citep{Staab2022PyTDI} from the settings of Table~\ref{tab:sim_params}. The analysis further relies on \textsc{segwo}~\citep{Hartwig_segwo}, JAX~\citep{jax2018github} and \textsc{Eryn}~\citep{Karnesis:2023ras}.
+The noise inference code, \texttt{lisa-noise}~\citep{lisa_noise_2026}, is openly available at \url{https://github.com/uk-lisa-gs/lisa-noise} and on PyPI. The results of this paper were produced with the release \texttt{\lisanoisetag} of that repository. The scripts that produce every figure and table of this manuscript, the results they were built from and the source of the manuscript are at \url{https://github.com/OllieBurke/noise_pipeline_paper} and archived at \href{https://doi.org/\paperdoi}{DOI \paperdoi}. The script behind each figure and table is named in its caption. The conditioning package \texttt{MojitoProcessor}~\citep{Burke_MojitoProcessor_2026} is available on PyPI. The simulated data set can be regenerated with \texttt{lisainstrument}~\citep{bayle2023lisainstrument}, \texttt{lisaorbits}~\citep{Bayle_lisaorbits} and \texttt{pytdi}~\citep{Staab2022PyTDI} from the settings of Table~\ref{tab:sim_params}. The analysis further relies on \textsc{segwo}~\citep{Hartwig_segwo}, JAX~\citep{jax2018github} and \textsc{Eryn}~\citep{Karnesis:2023ras}.
 
 \bibliographystyle{mnras}
 \bibliography{gremlins}
