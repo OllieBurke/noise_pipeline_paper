@@ -17,7 +17,7 @@ the order the paper meets them:
   against the frozen instrument covariance and the data model, both at the
   injected spectra.
 
-Usage: ``.venv/bin/python fig_conditioning.py [out_dir]`` (default ``../figures/paper``)
+Usage: ``python fig_conditioning.py [out_dir]`` (default ``../figures/paper``)
 """
 
 from __future__ import annotations
@@ -35,13 +35,19 @@ import numpy as np  # noqa: E402
 import h5py  # noqa: E402
 
 import beta_experiment as be  # noqa: E402
-from common import DATA_FILE, DATA_FILES, FIG, N_LTT_EPOCHS, SCIENCE_BAND, XYZ, to_aet  # noqa: E402
-from lisa_noise.io.read import load_segment  # noqa: E402
-from lisa_noise.modelled.compute_covariance import (  # noqa: E402
-    _averaged_kernels,
-    _interpolate_ltts,
-    _unit_conversions,
+from common import (  # noqa: E402
+    DATA_FILE,
+    DATA_FILES,
+    FIG,
+    INSTRUMENT,
+    N_LTT_EPOCHS,
+    SCIENCE_BAND,
+    XYZ,
+    to_aet,
+    unit_conversions,
 )
+from lisa_noise.io.read import load_segment  # noqa: E402
+from lisa_noise.modelled.compute_covariance import ltts_at_epochs, tdi_kernels  # noqa: E402
 from lisa_noise.modelled.knots import psds_from_cfg  # noqa: E402
 
 OUT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else FIG
@@ -83,18 +89,17 @@ def frequency_domain(segment: int) -> dict:
     # S_oms K_oms, kernels averaged over the LTT epochs of the segment, exactly
     # as the model of Sec. IV does on the science grid.
     t = time.perf_counter()
-    epochs = t0 + ((np.arange(N_LTT_EPOCHS) + 0.5) / N_LTT_EPOCHS) * (N * dt)
-    ltts = np.concatenate([_interpolate_ltts(seg.ltts, e) for e in epochs])
-    S_tm, S_oms = psds_from_cfg(freq)
-    c_tm, c_oms = _unit_conversions(freq)
+    ltts = ltts_at_epochs(seg.ltts, t0, N * dt, N_LTT_EPOCHS)
+    S_tm, S_oms = psds_from_cfg(freq, INSTRUMENT)
+    c_tm, c_oms = unit_conversions(freq)
 
     def covariance(ltt: np.ndarray) -> np.ndarray:
-        _, K_tm, K_oms = _averaged_kernels(freq, ltt)
+        K_tm, K_oms = tdi_kernels(freq, np.atleast_2d(ltt))
         return (S_tm * c_tm)[:, None, None] * K_tm + (S_oms * c_oms)[:, None, None] * K_oms
 
     C = covariance(ltts)
     # The same with the geometry frozen at the middle of the segment.
-    C_mid = covariance(_interpolate_ltts(seg.ltts, t0 + 0.5 * N * dt))
+    C_mid = covariance(ltts_at_epochs(seg.ltts, t0 + 0.5 * N * dt))
     print(
         f"instrument covariance on {freq.size} bins x {N_LTT_EPOCHS} epochs: {time.perf_counter() - t:.0f} s"
     )

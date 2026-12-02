@@ -13,7 +13,7 @@ and the zoom maximum from the injected knots, the drift of the first zero of X
 across the month against c/(4 L̄) from the stored light travel times, and the
 wall times per segment.
 
-Usage: ``.venv/bin/python fig_sweep.py``
+Usage: ``python fig_sweep.py``
 """
 
 from __future__ import annotations
@@ -89,10 +89,10 @@ def main() -> None:
     f_zero, f_pred = [], []
     for s in SEGMENTS:
         S = setups[s]
-        C = np.asarray(S.model.unwindowed(S.freq, runs[s]["npz"]["x_zoom20"]))
+        C = S.instrument(runs[s]["npz"]["x_zoom20"])
         j = S.null_centres(C)[0]
         f_zero.append(S.freq[j])
-        ltts = np.atleast_2d(S.model.ltts)
+        ltts = np.atleast_2d(S.ltts)
         # arms adjacent to spacecraft 1 in segwo order [12, 23, 31, 13, 32, 21]
         L_bar = np.mean(ltts[:, [0, 3, 5, 2]])  # d12, d13, d21, d31 in seconds
         f_pred.append(1.0 / (4.0 * L_bar))

@@ -10,7 +10,7 @@ epochs) and the cost of one likelihood call.
 
 Outputs ``output/geometry_table.json`` and prints the LaTeX rows.
 
-Usage: ``.venv/bin/python geometry_table.py [segment]``
+Usage: ``python geometry_table.py [segment]``
 """
 
 from __future__ import annotations
@@ -22,11 +22,9 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 
-from common import BAND_EDGES, DATA_FILE, OUT, SCIENCE_BAND, save_json, setup
+from common import BAND_EDGES, DATA_FILE, OUT, SCIENCE_BAND, data_model, save_json, setup
 from lisa_noise.io.read import load_segment
 from lisa_noise.likelihood.likelihood import log_likelihood_from_data_cov
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
-from lisa_noise.modelled.window import build_window
 
 CONFIGS = [("t_0", 1, 0.0), ("t_mid", 1, 0.5)] + [(f"{n}", n, 0.0) for n in (2, 4, 6, 8, 10, 16)]
 REF = "16"
@@ -36,19 +34,15 @@ N_TIME = 30
 def main(segment: int = 0) -> None:
     S = setup(segment)
     seg = load_segment(str(DATA_FILE), segment, SCIENCE_BAND)
-    window = build_window(seg.window_kwargs["window"], S.N, seg.window_kwargs.get("alpha"))
     x0 = jnp.asarray(S.x0)
     freq_j, D_j = jnp.asarray(S.freq), jnp.asarray(S.data_cov)
     T = S.N * S.dt
-    centres = S.null_centres(S.model.unwindowed(S.freq, x0))
+    centres = S.null_centres(S.instrument(x0))
 
     cols = {}
     for label, n_e, shift in CONFIGS:
         t = time.perf_counter()
-        m = TDI2NoiseModel(
-            S.freq, seg.ltts, S.knots, t0=S.t0 + shift * T, xp=jnp, window=window,
-            delta_t=S.dt, duration=T, n_ltt_epochs=n_e, response=seg.processing_kwargs,
-        )
+        m = data_model(S.freq, seg, S.knots, t0=S.t0 + shift * T, n_ltt_epochs=n_e)
         t_setup = time.perf_counter() - t
         logl = jax.jit(lambda p, m=m: log_likelihood_from_data_cov(p, freq_j, D_j, m, S.N, S.dt, mask=None, xp=jnp))
         logl(x0).block_until_ready()

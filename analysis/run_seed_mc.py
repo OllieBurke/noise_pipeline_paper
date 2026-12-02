@@ -13,7 +13,7 @@ departure of each knot from the zoom maximum are recorded.
 
 Outputs ``output/seed_mc_segment{k}.json``, which ``fig_seed_mc.py`` draws.
 
-Usage: ``.venv/bin/python paper/run_seed_mc.py [segment] [n_starts]``
+Usage: ``python run_seed_mc.py [segment] [n_starts]``
 """
 
 from __future__ import annotations

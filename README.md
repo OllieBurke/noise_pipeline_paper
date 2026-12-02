@@ -1,102 +1,102 @@
-# Noise inference accounting for post-processed LISA flight-like data
+# Noisy Pipelines I: an end-to-end pipeline to perform multivariate noise inference for LISA
 
-Source, analysis scripts and figures of the paper by Burke, Bayley, Hoy and
-Nuttall. The paper fits the two secondary noise spectra of LISA (test-mass
-acceleration and readout) as log-log splines, propagates them through the
-second-generation TDI mixing matrix with the kernels averaged over the drift
-of the constellation within a segment, and folds the conditioning of the data
-(band-pass, decimation, taper) into the covariance. Everything in the paper is
-produced from one 30-day simulation by the scripts in `analysis/`.
+Source, analysis scripts and figures of [arXiv:2610.28726](https://arxiv.org/abs/2610.28726).
+The paper fits the two secondary noise spectra of LISA as splines, propagates
+them through the TDI mixing matrix with the geometry averaged over each
+segment, and folds the conditioning of the data (band-pass, decimation, taper)
+into the covariance. Every number and figure comes from one 30-day simulation
+and the scripts in `analysis/`, built on
+[lisa-noise](https://github.com/uk-lisa-gs/lisa-noise).
 
 ## Layout
 
 ```
-main_arxiv_sub_1.tex        the paper as submitted (revtex4-2)
-gremlins.bib                the references
-analysis/                   every script that produces a number, table or figure
-analysis/output/            their results on the paper's data set (JSON, npz, tex)
-analysis/output_beta5/      the same for the beta = 5 anti-alias filter
-figures/paper/              the figures the paper includes, written by the scripts
+main_arxiv_sub_1.tex     the paper as posted to arXiv (revtex4-2)
+main_mnras_sub_1.tex     the paper in MNRAS format (mnras.cls and mnras.bst are here)
+main.tex                 the working draft, with the authors' comments
+gremlins.bib             the references
+figures/paper/           the figures of the paper, written by the scripts
+analysis/                the scripts; output/ and output_beta5/ hold their results
 ```
 
 ## Requirements
 
-The scripts import `lisa_noise` and read the data from a checkout of the
-[lisa-noise](https://github.com/uk-lisa-gs/lisa-noise) repository, which is
-not part of this one. `lisa-noise` is not yet public; it will be released
-with the companion paper (expected November 2026). Until then the scripts
-cannot be run, but `analysis/output/` holds the results every figure and
-table was built from.
+Python 3.12 or later and
 
-1. Clone `lisa-noise` and create its environment (`uv sync` installs the
-   package in editable mode together with JAX, eryn, segwo and the rest).
-2. The scripts look for that checkout at `~/Documents/Work/Code/lisa-noise`;
-   set `LISA_NOISE_DIR` to point elsewhere. Every script is run with that
-   environment's interpreter from the `analysis/` directory:
+    pip install "lisa-noise>=0.0.3"
 
-       cd analysis
-       $LISA_NOISE_DIR/.venv/bin/python run_mle.py 0
+which installs JAX, eryn, segwo, pytdi and MojitoProcessor. The scripts use
+the interface of lisa-noise release
+[`paper-1`](https://github.com/uk-lisa-gs/lisa-noise/releases/tag/paper-1).
 
-3. The data live under `$LISA_NOISE_DIR/lisa_data/`:
+The data files are not in this repository (2.3 GB). Put them in one directory
+and point `LISA_NOISE_DATA` at it:
 
-   - `simulated_noise_30_days_L1_ext.h5`: thirty days of test-mass and
-     readout noise at 4 Hz, equal levels on all six links, ESA trailing
-     orbits, TDI 2.0 Michelson X, Y, Z in extended precision. Produced by
-     `lisainstrument` and `pytdi` with the scripts of the `simulate_noise`
-     repository (laser, clock, ranging, modulation, backlink and
-     tilt-to-length noises switched off).
-   - `processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5`: the paper's data
-     set, conditioned by [MojitoProcessor](https://github.com/OllieBurke/MojitoProcessor)
-     (Butterworth band-pass 50 µHz to 0.16 Hz, decimation to 0.2 Hz with a
-     401-tap Kaiser beta = 31 FIR, one day trimmed at each end, four 7-day
-     segments, Tukey alpha = 0.05 taper). Table I of the paper lists the
-     settings. `beta_experiment.py` writes this file from the raw one if it
-     is absent.
-   - `processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5`: the same with beta = 5, the
-     comparison data set.
+- `simulated_noise_30_days_L1_ext.h5`: thirty days of test-mass and readout
+  noise at 4 Hz on ESA trailing orbits, TDI 2.0 Michelson X, Y, Z, made with
+  `lisainstrument` and `pytdi` at the settings of Table I of the paper;
+- `processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5`: the same conditioned by
+  MojitoProcessor as in Table I (the paper's data set);
+- `processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5`: the same with the beta = 5
+  anti-alias filter (the comparison).
 
-   The reprocessing steps need `MojitoProcessor` importable in the same
-   environment.
+`beta_experiment.py` writes the two processed files from the raw one when they
+are absent.
 
 ## Reproducing the paper
 
-`analysis/run_all.sh` runs every step in order and writes a log per step:
-
     cd analysis
-    sh run_all.sh                    # the paper's data set, about three hours
-    LISA_NOISE_BETA=5 sh run_all.sh  # the beta = 5 comparison, into output_beta5/
+    export LISA_NOISE_DATA=/path/to/the/data
+    sh run_all.sh                    # every step, about two hours; PYTHON selects the interpreter
+    LISA_NOISE_BETA=5 sh run_all.sh  # the beta = 5 comparison
 
-The steps, in the order the script runs them:
-
-| script | what it produces |
-|---|---|
-| `run_mle.py k` | single-start and zoom-scheme maxima and the Fisher-based width on segment k |
-| `timings.py` | cost of a likelihood call and its gradient |
-| `stages.py` | whitened residual per stage of the data model |
-| `run_seed_mc.py` | single starts from random seeds in boxes of growing width |
-| `fig_zoom.py` | the zoom scheme re-run with every start recorded, and the zoom figure |
-| `run_mcmc.py`, `bands.py` | the eryn chain and the posterior bands of the spectra |
-| `analyse.py` | the cross-spectra figure, the whiteness tests, the LaTeX table rows |
-| `fig_mle_only.py`, `fig_mle_mcmc.py`, `fig_corner.py`, `fig_sweep.py` | the remaining figures |
-| `beta_experiment.py`, `fig_conditioning.py` | the beta = 5 against 31 numbers, and the data-against-instrument, averaged-zero and data-model figures |
-| `text_numbers.py` | the numbers quoted in the text |
-| `geometry_table.py`, `geometry_grid.py`, `fig_geometry_grid.py` | the frozen-against-averaged kernel table and the (T, n_e) figure |
-| `imaginary_parts.py` | the real-parts-only covariance model of Appendix E |
-| `export_covariance.py` | not part of the paper: the posterior-median noise model and the conditioned data of segment 0 as one `.npz`, under `output/handoff/`, for the companion paper |
-| `make_handoff_notebook.py` | not part of the paper: writes the standalone notebook (numpy and matplotlib only) that builds the covariance from that file, plots it against the data and whitens the data; `--check <dir>` runs its cells as a test |
-
-Every figure and table caption in the paper names the script that produced
-it. `common.py` holds what the scripts share: the conditioned segment, the
-knots and prior box, the full data model and the compiled JAX likelihood.
-
-The JSON, npz and tex results in `analysis/output*/` are committed, so the
-figure scripts and the paper build from a clean clone without the data. The
-MCMC chain (`mcmc_segment0.npz`, 60 MB) and the logs are not committed;
-`run_mcmc.py` regenerates the chain in ten minutes.
+Each figure and table caption in the paper names the script that produced it;
+`run_all.sh` lists them in order. The results in `analysis/output*/` are
+committed, so the figure scripts and the paper build from a clean clone
+without the data. Rerunning reproduces them up to the random starts and
+chains, with one known difference: the seed value of the two knots at
+0.1 mHz is now the parametric spectrum at exactly 0.1 mHz (−27.815 and
+−16.444) where the code used for the paper took it at the first grid
+frequency, 0.10086 mHz (−27.822 and −16.459).
 
 ## Building the paper
 
-    latexmk -pdf main_arxiv_sub_1.tex
+    latexmk -pdf main_arxiv_sub_1.tex    # arXiv
+    latexmk -pdf main_mnras_sub_1.tex    # MNRAS
 
-needs revtex4-2, siunitx, empheq, fontawesome5 and the figures in
-`figures/paper/`.
+## Authors
+
+- Ollie Burke, University of Glasgow (ollie.burke@glasgow.ac.uk)
+- Joseph Bayley, University of Glasgow (joseph.bayley@glasgow.ac.uk)
+- Charlie Hoy, University of Portsmouth (charlie.hoy@ligo.org)
+
+## Citation
+
+The scripts and results are archived at
+[DOI 10.5281/zenodo.23504465](https://doi.org/10.5281/zenodo.23504465).
+If you use them or `lisa-noise`, please cite the paper:
+
+```bibtex
+@misc{burke2026noisypipelinesiendtoend,
+  title         = {Noisy Pipelines I: An end-to-end pipeline to perform multivariate noise inference for LISA},
+  author        = {Ollie Burke and Joseph Bayley and Charlie Hoy and Laura Nuttall},
+  year          = {2026},
+  eprint        = {2610.28726},
+  archivePrefix = {arXiv},
+  primaryClass  = {gr-qc},
+  url           = {https://arxiv.org/abs/2610.28726},
+}
+```
+
+and [MojitoProcessor](https://doi.org/10.5281/zenodo.19881845), which
+conditions the data:
+
+```bibtex
+@software{mojitoprocessor,
+  author    = {Burke, Ollie},
+  title     = {MojitoProcessor},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.19881845},
+  url       = {https://doi.org/10.5281/zenodo.19881845}
+}
+```

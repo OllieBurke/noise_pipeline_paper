@@ -6,7 +6,7 @@ per likelihood call (instrument covariance only, full data model, the same on
 the numpy backend, the Fisher matrix from 34 gradients) and per segment (JIT
 compilation, single start, zoom scheme over the +-10 box, MCMC).
 
-Writes ``figures/paper/fig_cost.png``. Usage: ``.venv/bin/python fig_cost.py``
+Writes ``figures/paper/fig_cost.png``. Usage: ``python fig_cost.py``
 """
 
 from __future__ import annotations

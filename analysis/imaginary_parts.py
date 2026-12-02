@@ -18,12 +18,13 @@ keeps only the real parts of the instrument covariance:
 
 The two-year light travel times are read from the Mojito L1 file named below.
 
-Usage: ``.venv/bin/python imaginary_parts.py``
+Usage: ``python imaginary_parts.py``
 """
 
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import h5py
 import jax
@@ -31,12 +32,17 @@ import jax.numpy as jnp
 import numpy as np
 import scipy.optimize
 
-from common import OUT, ROOT, save_json, setup
+from common import DATA_DIR, OUT, save_json, setup
 from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
 
 jax.config.update("jax_enable_x64", True)
 
-L1_FILE = ROOT / "mojito_data" / "noise_data" / "NOISE_731d_0.25s_L1_source0_0_20251206T220508924302Z.h5"
+# A two-year L1 file, used only to find the most asymmetric constellation; the
+# script skips that part when the file is absent. Override with LISA_NOISE_L1_FILE.
+L1_FILE = Path(os.environ.get(
+    "LISA_NOISE_L1_FILE",
+    DATA_DIR.parent / "mojito_data" / "noise_data" / "NOISE_731d_0.25s_L1_source0_0_20251206T220508924302Z.h5",
+)).expanduser()
 ORDER = ["12", "23", "31", "13", "32", "21"]
 
 
@@ -51,8 +57,8 @@ def most_asymmetric_epoch(path, every_seconds=6 * 3600, fs=4.0):
 
 
 def model_at(S, ltts6):
-    data = {"ltt_times": np.array([0.0, 1.0]), "ltts": {k: np.array([v, v]) for k, v in zip(ORDER, ltts6)}}
-    return TDI2NoiseModel(S.freq, data, S.knots, t0=0.5, xp=jnp, n_ltt_epochs=1)
+    """Instrument covariance model at one set of light travel times (segwo order)."""
+    return TDI2NoiseModel(S.freq, np.asarray(ltts6, dtype=float)[None, :], S.knots, jnp)
 
 
 def information(dC, Cinv, Ct):
@@ -115,7 +121,7 @@ def analyse(S, name, ltts6):
 
 def main():
     S = setup(0)
-    seg0 = np.asarray(S.model.ltts).reshape(-1, 6).mean(0)
+    seg0 = np.asarray(S.ltts).reshape(-1, 6).mean(0)
     out = {"segment_0": analyse(S, "segment 0 of the paper, mean of its epochs", seg0)}
     if L1_FILE.exists():
         ltts, spread, day, all_spread = most_asymmetric_epoch(L1_FILE)

@@ -11,7 +11,7 @@ log-likelihood of every end point relative to the polished maximum, round by
 round; and the plane of the two least constrained knots, with the nested boxes
 of the rounds and the end points closing in.
 
-Usage: ``.venv/bin/python fig_zoom.py [out_dir]`` (default ``../figures/paper``)
+Usage: ``python fig_zoom.py [out_dir]`` (default ``../figures/paper``)
 """
 
 from __future__ import annotations
@@ -37,6 +37,8 @@ OUT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else FIG
 HISTORY = OUT / "zoom_history_segment0.npz"
 WIDTH = 20.0  # the paper's prior, ±10 dex
 LAB, TICK, LEG, TITLE = 14, 12, 11, 13
+ROUND_COLORS = ["0.5", "C1", "C2"]  # one per round of the zoom
+GOLD = dict(color="gold", mec="k", mew=1.0)  # the polished maximum
 plt.rcParams.update({"axes.grid": True, "grid.alpha": 0.3, "savefig.dpi": 150})
 
 
@@ -44,7 +46,7 @@ def record(segment: int = 0) -> dict:
     """``run_mle.zoom_with_stats`` with every start kept."""
     S = setup(segment)
     objective = _jax_objective(S.logl)
-    (lb, ub), _ = build_bounds(S.knots, prior_width_dominant=WIDTH, prior_width_subdominant=WIDTH)
+    (lb, ub), _ = build_bounds(S.knots, WIDTH)
     rng = np.random.default_rng(SEED)
     centres = [(lb.copy(), ub.copy())]
     n_this_round = N_STARTS

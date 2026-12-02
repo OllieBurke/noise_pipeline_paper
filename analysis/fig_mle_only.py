@@ -5,7 +5,7 @@
 The whitened residual at the zoom maximum is drawn by ``fig_mle_mcmc.py``
 (bottom right of its figure); ``whiteness_mle_segment{k}.json`` holds its tests.
 
-Usage: ``.venv/bin/python paper/fig_mle_only.py [segment]``
+Usage: ``python fig_mle_only.py [segment]``
 """
 
 from __future__ import annotations
@@ -47,19 +47,19 @@ def fig_ingredients(S, out=None) -> None:
     )
     fig, axes = plt.subplots(2, 1, figsize=(6.4, 7.8), sharex=True, gridspec_kw=dict(hspace=0.16))
     for ax, (comp, unit, title) in zip(axes, specs):
-        kd = S.knots[comp]
-        ghost = kd["ghost_mask"]
-        seed = kd["log10_value"]
+        kd = getattr(S.knots, comp)
+        ghost = kd.ghost_mask
+        seed = kd.log10_value
         draw = seed.copy()
         draw[~ghost] += rng.uniform(-2, 2, size=(~ghost).sum())  # prior draw, narrowed to ±2 dex
-        B = spline_basis(kd["freq"], fgrid)
+        B = spline_basis(kd.freq, fgrid)
         ax.loglog(fgrid, 10 ** (B @ seed), "k", lw=2.0, label="seed (injected)")
         ax.loglog(fgrid, 10 ** (B @ draw), "C1", lw=1.5, ls="--", label=r"one prior draw ($\pm2$ in $\log_{10}$)")
-        ax.plot(kd["freq"][~ghost], 10 ** seed[~ghost], "o", color="C0", ms=7, label="free knots")
-        ax.plot(kd["freq"][ghost], 10 ** seed[ghost], "x", color="C3", ms=9, mew=2.0, label="ghost knots")
+        ax.plot(kd.freq[~ghost], 10 ** seed[~ghost], "o", color="C0", ms=7, label="free knots")
+        ax.plot(kd.freq[ghost], 10 ** seed[ghost], "x", color="C3", ms=9, mew=2.0, label="ghost knots")
         ax.axvspan(S.freq[0], S.freq[-1], color="0.93", zorder=0)
         if comp == "tma":
-            f_turn = kd["freq"][~ghost][np.argmin(seed[~ghost])]
+            f_turn = kd.freq[~ghost][np.argmin(seed[~ghost])]
             ax.axvline(f_turn, color="0.5", ls=":", lw=1.0)
             ax.text(f_turn * 1.1, 10 ** seed.min() * 3, r"$f_{\rm turn}$", fontsize=13, color="0.4")
         ax.set_ylabel(unit, fontsize=15)

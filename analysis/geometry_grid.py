@@ -14,7 +14,7 @@ the same model averaged over N_REF epochs. Recorded per (T, n_e):
 - the largest relative error of Sigma_XX within three bins of the first zero;
 - the drift of the first zero over the segment in bins, and the set-up time.
 
-Outputs ``output/geometry_grid.json``. Usage: ``.venv/bin/python geometry_grid.py``
+Outputs ``output/geometry_grid.json``. Usage: ``python geometry_grid.py``
 """
 
 from __future__ import annotations
@@ -23,12 +23,11 @@ import time
 
 import jax.numpy as jnp
 import numpy as np
-from scipy.signal.windows import tukey
 
-from common import DATA_FILE, OUT, SCIENCE_BAND, save_json, setup
+from common import DATA_FILE, OUT, SCIENCE_BAND, data_model, save_json, setup
 from lisa_noise.io.read import load_segment
 from lisa_noise.linalg import _inverse_and_logdet_3x3
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
+from lisa_noise.modelled.compute_covariance import ltts_at_epochs
 
 T_DAYS = (1.0, 2.0, 3.5, 7.0, 14.0, 28.0)
 N_E = (2, 4, 8, 16, 32)
@@ -73,15 +72,12 @@ def main() -> None:
         N = int(round(T / dt))
         freq = np.fft.rfftfreq(N, dt)
         freq = freq[(freq >= SCIENCE_BAND[0]) & (freq <= SCIENCE_BAND[1])]
-        window = tukey(N, alpha=seg0.window_kwargs["alpha"])
         df = freq[1] - freq[0]
 
         def build(n_e: int, shift: float):
             t = time.perf_counter()
-            m = TDI2NoiseModel(
-                freq, data, S.knots, t0=t_start + shift * T, xp=jnp, window=window,
-                delta_t=dt, duration=T, n_ltt_epochs=n_e, response=seg0.processing_kwargs,
-            )
+            m = data_model(freq, seg0, S.knots, t0=t_start + shift * T, n_ltt_epochs=n_e,
+                           n_samples=N, delta_t=dt, ltt_data=data)
             return m, np.asarray(m(freq, x0)), time.perf_counter() - t
 
         m_ref, C_ref, t_ref = build(N_REF, 0.0)
@@ -89,7 +85,7 @@ def main() -> None:
         Cxx = np.real(C_ref[:, 0, 0])
         sel = (freq > 0.027) & (freq < 0.033)
         j0 = int(np.flatnonzero(sel)[np.argmin(Cxx[sel])])
-        L = np.asarray(m_ref.ltts).reshape(-1, 6)
+        L = ltts_at_epochs(data, t_start, T, N_REF)
         d = L[:, 0] + L[:, 5] + L[:, 3] + L[:, 2]
         drift_bins = float(np.ptp(1.0 / d) / df)
         near3 = slice(j0 - 3, j0 + 4)

@@ -8,7 +8,7 @@ data model k * (R C + A). A correct covariance gives 3.
 
 Outputs ``output/stages_segment{k}.json`` and prints the LaTeX rows.
 
-Usage: ``.venv/bin/python stages.py [segment]``
+Usage: ``python stages.py [segment]``
 """
 
 from __future__ import annotations
@@ -19,26 +19,20 @@ import numpy as np
 
 import jax.numpy as jnp
 
-from common import BAND_EDGES, BETA, DATA_FILE, N_LTT_EPOCHS, OUT, SCIENCE_BAND, save_json, setup
+from common import BAND_EDGES, BETA, DATA_FILE, N_LTT_EPOCHS, OUT, SCIENCE_BAND, data_model, save_json, setup
 from lisa_noise.io.read import load_segment
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
 from lisa_noise.modelled.response import conditioning_response
-from lisa_noise.modelled.window import build_window
 
 
 def main(segment: int = 0) -> None:
     S = setup(segment)
     seg = load_segment(str(DATA_FILE), segment, SCIENCE_BAND)
-    window = build_window(seg.window_kwargs["window"], S.N, seg.window_kwargs.get("alpha"))
-    m_taper = TDI2NoiseModel(
-        S.freq, seg.ltts, S.knots, t0=S.t0, xp=jnp, window=window, delta_t=S.dt,
-        duration=S.N * S.dt, n_ltt_epochs=N_LTT_EPOCHS,
-    )
+    m_taper = data_model(S.freq, seg, S.knots, t0=S.t0, n_ltt_epochs=N_LTT_EPOCHS, response=False)
     x0 = jnp.asarray(S.x0)
     R = np.asarray(conditioning_response(S.freq, seg.processing_kwargs))
     C_taper = np.asarray(m_taper(S.freq, x0))
     C_full = np.asarray(S.model(S.freq, x0))
-    C_inst = np.asarray(S.model.unwindowed(S.freq, x0))
+    C_inst = S.instrument(x0)
     stages = {
         "inst": S.whitened(C_inst),
         "taper": S.whitened(C_taper),
@@ -61,7 +55,7 @@ def main(segment: int = 0) -> None:
     # The bare covariance passes the 30 mHz zero only because the averaged
     # geometry smears the model's zero: repeat it with the geometry frozen at
     # the segment start, for the sentence that accompanies the table.
-    m_frozen = TDI2NoiseModel(S.freq, seg.ltts, S.knots, t0=S.t0, xp=jnp, n_ltt_epochs=1)
+    m_frozen = data_model(S.freq, seg, S.knots, t0=S.t0, n_ltt_epochs=1, taper=False, response=False)
     C_frozen = np.asarray(m_frozen(S.freq, x0))
     q_frozen = S.whitened(C_frozen)
     j30 = S.null_centres(C_frozen)[0]

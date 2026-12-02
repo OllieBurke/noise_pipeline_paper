@@ -11,7 +11,7 @@ Encoding, the same throughout: black is the injected seed, red dashed the zoom
 maximum, green the posterior (solid median, shaded 90% band). The posterior
 bands of X come from ``run_mcmc.py`` / ``bands.py``.
 
-Usage: ``.venv/bin/python fig_mle_mcmc.py [segment]``
+Usage: ``python fig_mle_mcmc.py [segment]``
 """
 
 from __future__ import annotations
@@ -40,13 +40,13 @@ LAB, TICK, LEG, TITLE = 14, 12, 11, 13
 
 def spectrum_bands(S, samples, comp, fgrid, thin=4):
     """5, 50 and 95 percentiles of the spline spectrum over the chain."""
-    kd = S.knots[comp]
-    ghost = kd["ghost_mask"]
+    kd = getattr(S.knots, comp)
+    ghost = kd.ghost_mask
     sl = slice(0, S.n_free_tma) if comp == "tma" else slice(S.n_free_tma, None)
     sub = samples[::thin]
-    vals = np.tile(kd["log10_value"], (sub.shape[0], 1))
+    vals = np.tile(kd.log10_value, (sub.shape[0], 1))
     vals[:, ~ghost] = sub[:, sl]
-    spec = 10.0 ** (vals @ spline_basis(kd["freq"], fgrid).T)
+    spec = 10.0 ** (vals @ spline_basis(kd.freq, fgrid).T)
     return np.percentile(spec, [5, 50, 95], axis=0)
 
 
@@ -151,7 +151,7 @@ def main(segment: int = 0) -> None:
     mleX = np.real(C_data[:, 0, 0])
     P = S.periodogram()[:, 0]
     bandX = [mc["diag_data"][i, :, 0] for i in (i05, i50, i95)]  # data model, X
-    centres = S.null_centres(np.asarray(S.model.unwindowed(S.freq, x_zoom)))
+    centres = S.null_centres(S.instrument(x_zoom))
 
     fig_spectra(S, x0, x_zoom, samples)
     fig_X(S, mleX, P, bandX, centres)

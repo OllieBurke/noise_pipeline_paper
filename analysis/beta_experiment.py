@@ -10,7 +10,7 @@ spectra, the fraction of aliased power in T, and the whitened residual per band.
 Outputs ``paper/output/beta_experiment.json``; the two comparison rows of the
 paper's Fig. 1 are drawn from ``analyse`` by ``fig_conditioning.py``.
 
-Usage: ``.venv/bin/python paper/beta_experiment.py``
+Usage: ``python beta_experiment.py``
 """
 
 from __future__ import annotations
@@ -28,22 +28,24 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 from common import (
     DATA_FILES,
+    INSTRUMENT,
     N_LTT_EPOCHS,
     OUT,
-    ROOT,
+    DATA_DIR,
     SCIENCE_BAND,
+    conditioned_covariance,
+    data_model,
+    instrument_covariance,
     save_json,
     to_aet,
 )  # noqa: E402
 from lisa_noise.io.read import load_segment  # noqa: E402
 from lisa_noise.linalg import _inverse_and_logdet_3x3  # noqa: E402
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel  # noqa: E402
 from lisa_noise.modelled.knots import build_knots  # noqa: E402
 from lisa_noise.modelled.prior import build_bounds  # noqa: E402
-from lisa_noise.modelled.response import decimation_response  # noqa: E402
-from lisa_noise.modelled.window import build_window  # noqa: E402
+from lisa_noise.modelled.response import conditioning_response  # noqa: E402
 
-RAW_FILE = ROOT / "lisa_data" / "simulated_noise_30_days_L1_ext.h5"
+RAW_FILE = DATA_DIR / "simulated_noise_30_days_L1_ext.h5"  # the simulated L1 month, 2 GB
 BETA_NEW = 31.0
 DATA_FILE, BETA_FILE = DATA_FILES[5.0], DATA_FILES[BETA_NEW]  # beta = 5 and beta = 31
 BAND_EDGES = np.array([1e-4, 1e-3, 1e-2, 3e-2, 5e-2, 6e-2, 7e-2, 8e-2, 9e-2, 0.1])
@@ -125,31 +127,19 @@ def analyse(path: Path, label: str) -> dict:
     seg = load_segment(str(path), 0, SCIENCE_BAND)
     freq, d, N, dt, t0 = seg.freq, seg.data_xyz, seg.n_samples, seg.delta_t, seg.t0
     proc = seg.processing_kwargs
-    knots = build_knots(freq, science_band=SCIENCE_BAND)
-    _, x0 = build_bounds(knots, prior_width_dominant=20, prior_width_subdominant=20)
-    window = build_window(
-        seg.window_kwargs["window"], N, seg.window_kwargs.get("alpha")
-    )
+    knots = build_knots(freq, INSTRUMENT, science_band=SCIENCE_BAND)
+    _, x0 = build_bounds(knots, 20.0)
     t = time.perf_counter()
-    model = TDI2NoiseModel(
-        freq,
-        seg.ltts,
-        knots,
-        t0=t0,
-        window=window,
-        delta_t=dt,
-        duration=N * dt,
-        n_ltt_epochs=N_LTT_EPOCHS,
-        response=proc,
-    )
+    model = data_model(freq, seg, knots, t0=t0, n_ltt_epochs=N_LTT_EPOCHS, xp=np)
     C_data = np.asarray(model(freq, x0))
-    C_inst = np.asarray(model.unwindowed(freq, x0))
-    C_cond = np.asarray(model.conditioned(freq, x0))  # R C + A, no taper
+    C_inst = instrument_covariance(model, x0)
+    C_cond = conditioned_covariance(model, x0)  # R C + A, no taper
     print(
-        f"{label}: model built in {time.perf_counter() - t:.0f} s; response info {model.response_info}",
+        f"{label}: model built in {time.perf_counter() - t:.0f} s; response info {model.inner.info}",
         flush=True,
     )
-    R_fir = decimation_response(freq, proc["fs_in"], proc["downsample"])
+    # |H_fir|^2 alone: the response with the band-pass filter left out
+    R_fir = conditioning_response(freq, {"fs_in": proc["fs_in"], "filter": None, "downsample": proc["downsample"]})
     P = (2.0 * dt / N) * np.abs(d) ** 2
     d_T = d.sum(axis=1) / np.sqrt(3)
     P_T = (2.0 * dt / N) * np.abs(d_T) ** 2

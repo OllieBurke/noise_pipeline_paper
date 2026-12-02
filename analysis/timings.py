@@ -12,7 +12,7 @@ walker and the inference rows of the table come from ``run_mle.py`` and
 
 Outputs ``output/timings_segment{k}.json``.
 
-Usage: ``.venv/bin/python timings.py [segment]``
+Usage: ``python timings.py [segment]``
 """
 
 from __future__ import annotations
@@ -30,14 +30,13 @@ from common import (
     N_LTT_EPOCHS,
     OUT,
     SCIENCE_BAND,
+    data_model,
     hessian_fd,
     save_json,
     setup,
 )
 from lisa_noise.io.read import load_segment
 from lisa_noise.likelihood.likelihood import log_likelihood, log_likelihood_from_data_cov
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
-from lisa_noise.modelled.window import build_window
 
 N_REP = 50
 
@@ -56,8 +55,7 @@ def main(segment: int = 0) -> None:
     S = setup(segment)
     seg = load_segment(str(DATA_FILE), segment, SCIENCE_BAND)
     N, dt = S.N, S.dt
-    window = build_window(seg.window_kwargs["window"], N, seg.window_kwargs.get("alpha"))
-    geometry = dict(t0=S.t0, duration=N * dt, n_ltt_epochs=N_LTT_EPOCHS)
+    geometry = dict(t0=S.t0, n_ltt_epochs=N_LTT_EPOCHS)
     x0 = jnp.asarray(S.x0)
     freq_j, data_j, D_j = jnp.asarray(S.freq), jnp.asarray(S.data), jnp.asarray(S.data_cov)
 
@@ -68,18 +66,16 @@ def main(segment: int = 0) -> None:
     # the same likelihood with the data entering every call (Eq. whittle as written)
     f_data = jax.jit(lambda p: log_likelihood(p, freq_j, data_j, S.model, N, dt, mask=None, xp=jnp))
 
-    m_inst = TDI2NoiseModel(S.freq, seg.ltts, S.knots, xp=jnp, **geometry)
-    m_taper = TDI2NoiseModel(S.freq, seg.ltts, S.knots, xp=jnp, window=window, delta_t=dt, **geometry)
-    m_numpy = TDI2NoiseModel(
-        S.freq, seg.ltts, S.knots, window=window, delta_t=dt, response=seg.processing_kwargs, **geometry
-    )
+    m_inst = data_model(S.freq, seg, S.knots, taper=False, response=False, **geometry)
+    m_taper = data_model(S.freq, seg, S.knots, response=False, **geometry)
+    m_numpy = data_model(S.freq, seg, S.knots, xp=np, **geometry)
     x0_np = np.asarray(S.x0)
 
     out = dict(
         segment=segment,
         n_rep=N_REP,
         setup_seconds=S.t_setup,
-        window_info={k: v for k, v in (S.model.window_info or {}).items()},
+        window_info=dict(S.info["window_info"]),
         ms_instrument=median_ms(compiled(m_inst)),
         ms_taper=median_ms(compiled(m_taper)),
         ms_full=median_ms(lambda: S.logl(x0).block_until_ready()),

@@ -27,7 +27,7 @@ Convention, as in the paper: one-sided cross-spectral matrix in (fractional
 frequency)^2 / Hz; E[d_j d_j^dagger] = (N / 2 dt) Sigma(f_j) for the unnormalised
 DFT d_j = sum_n d_n exp(-2 pi i j n / N), dt = 5 s, N = 120 960.
 
-Usage: ``.venv/bin/python export_covariance.py`` (needs lisa-noise; about a minute).
+Usage: ``python export_covariance.py`` (needs lisa-noise; about a minute).
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def main(segment: int = 0) -> None:
     q16, q50, q84 = np.percentile(mc["samples"], [16, 50, 84], axis=0)
     freq = S.freq
     C_data = np.asarray(S.model(freq, q50))             # (N_f, 3, 3), conditioning folded in
-    C_inst = np.asarray(S.model.unwindowed(freq, q50))  # (N_f, 3, 3), instrument alone
+    C_inst = S.instrument(q50)  # (N_f, 3, 3), instrument alone
     n_tm = S.n_free_tma
     out = dict(freq=freq, d_fft=S.data, N=S.N, dt=S.dt, t0=S.t0,
                S_tm=S.spectrum("tma", q50[:n_tm], freq), S_oms=S.spectrum("oms", q50[n_tm:], freq),

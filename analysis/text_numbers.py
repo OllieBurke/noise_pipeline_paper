@@ -15,7 +15,7 @@ Reads the MLE and MCMC outputs of segment 0 and writes
 - the two conditionings against each other: the zoom maximum of one evaluated
   on the data of the other.
 
-Usage: ``.venv/bin/python text_numbers.py``
+Usage: ``python text_numbers.py``
 """
 
 from __future__ import annotations
@@ -28,11 +28,9 @@ import jax
 import jax.numpy as jnp
 
 import common
-from common import DATA_FILES, HERE, N_LTT_EPOCHS, OUT, SCIENCE_BAND, save_json, setup
+from common import DATA_FILES, HERE, N_LTT_EPOCHS, OUT, SCIENCE_BAND, data_model, save_json, setup
 from lisa_noise.io.read import load_segment
 from lisa_noise.likelihood.likelihood import log_likelihood_from_data_cov
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
-from lisa_noise.modelled.window import build_window
 
 
 def main() -> None:
@@ -52,15 +50,12 @@ def main() -> None:
 
     S = setups[0]
     seg = load_segment(str(common.DATA_FILE), 0, SCIENCE_BAND)
-    window = build_window(seg.window_kwargs["window"], S.N, seg.window_kwargs.get("alpha"))
     x0 = jnp.asarray(S.x0)
     freq_j, D_j = jnp.asarray(S.freq), jnp.asarray(S.data_cov)
-    kw = dict(t0=S.t0, xp=jnp, window=window, delta_t=S.dt, duration=S.N * S.dt,
-              response=seg.processing_kwargs)
 
     # ── geometry frozen at the segment start ────────────────────────────────
-    m_frozen = TDI2NoiseModel(S.freq, seg.ltts, S.knots, n_ltt_epochs=1, **kw)
-    C_inst = np.asarray(S.model.unwindowed(S.freq, x0))
+    m_frozen = data_model(S.freq, seg, S.knots, t0=S.t0, n_ltt_epochs=1)
+    C_inst = S.instrument(x0)
     centres = S.null_centres(C_inst)
     q_avg = S.whitened(S.model(S.freq, x0))
     q_frz = S.whitened(m_frozen(S.freq, x0))
@@ -73,7 +68,7 @@ def main() -> None:
     )
 
     # ── exact convolution over the whole band ───────────────────────────────
-    m_exact = TDI2NoiseModel(S.freq, seg.ltts, S.knots, n_ltt_epochs=N_LTT_EPOCHS, method="exact", **kw)
+    m_exact = data_model(S.freq, seg, S.knots, t0=S.t0, n_ltt_epochs=N_LTT_EPOCHS, method="exact")
     f_exact = jax.jit(lambda p: log_likelihood_from_data_cov(p, freq_j, D_j, m_exact, S.N, S.dt, mask=None, xp=jnp))
     f_exact(x0).block_until_ready()
     t = []
@@ -84,14 +79,14 @@ def main() -> None:
     out["exact_convolution"] = dict(
         ms=float(1e3 * np.median(t)),
         dlogL_patches_minus_exact=float(S.logl(x0)) - float(f_exact(x0)),
-        window_info={k: v for k, v in (S.model.window_info or {}).items()},
+        window_info=dict(S.info["window_info"]),
     )
 
     # ── zoom maximum: bin-to-bin correlation of the whitened residual ───────
     mle = np.load(OUT / "mle_segment0.npz")
     x_zoom = jnp.asarray(mle["x_zoom20"])
     C_zoom = np.asarray(S.model(S.freq, x_zoom))
-    C_zoom_inst = np.asarray(S.model.unwindowed(S.freq, x_zoom))
+    C_zoom_inst = S.instrument(x_zoom)
     q = S.whitened(C_zoom)
     dq = q - q.mean()
     out["residual_autocorrelation"] = {

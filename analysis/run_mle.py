@@ -10,7 +10,7 @@ Produces ``paper/output/mle_segment{k}.npz`` and ``.json`` with
 3. the Laplace approximation at the ±10 dex zoom maximum, from central
    differences of the automatically differentiated gradient.
 
-Usage: ``.venv/bin/python paper/run_mle.py [segment]``
+Usage: ``python run_mle.py [segment]``
 """
 
 from __future__ import annotations
@@ -136,9 +136,7 @@ def main(segment: int = 0) -> None:
     # ── 2. zoom scheme at three prior widths ────────────────────────────────
     zoom: dict = {}
     for width in WIDTHS:
-        bounds_w, _ = build_bounds(
-            S.knots, prior_width_dominant=width, prior_width_subdominant=width
-        )
+        bounds_w, _ = build_bounds(S.knots, width)
         rng = np.random.default_rng(SEED)
         t = time.perf_counter()
         res, rounds, polish = zoom_with_stats(objective, bounds_w, rng)

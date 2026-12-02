@@ -14,7 +14,7 @@ per-sample log-likelihoods, acceptance fractions and timings, and the posterior
 percentile bands of the XYZ auto- and cross-spectra (data model and instrument
 covariance) evaluated on a thinned subset of the chain.
 
-Usage: ``.venv/bin/python paper/run_mcmc.py [segment] [nsteps] [burn]``
+Usage: ``python run_mcmc.py [segment] [nsteps] [burn]``
 """
 
 from __future__ import annotations
@@ -125,7 +125,7 @@ def main(segment: int = 0, nsteps: int = 2000, burn: int = 500) -> None:
     for n, i in enumerate(idx):
         p = jnp.asarray(samples[i])
         Cd = np.asarray(S.model(S.freq, p))
-        Ci = np.asarray(S.model.unwindowed(S.freq, p))
+        Ci = S.instrument(p)
         diag_data[n] = np.real(np.diagonal(Cd, axis1=1, axis2=2))
         diag_inst[n] = np.real(np.diagonal(Ci, axis1=1, axis2=2))
         for m, (a, b, _) in enumerate(PAIRS):

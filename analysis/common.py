@@ -7,12 +7,12 @@ averaged over eight epochs, no mask) and the compiled JAX likelihood with its
 gradient, in the form with the data outer product ``d d^dagger`` precomputed. Results go to ``analysis/output``, figures to ``figures/paper`` (where
 ``main.tex`` reads them).
 
-The scripts need the ``lisa-noise`` package (installed editable in that
-repository's virtual environment) and the processed data under its
-``lisa_data/``. Point ``LISA_NOISE_DIR`` at the checkout if it is not at
-``~/Documents/Work/Code/lisa-noise`` and run with its interpreter, e.g.
+The scripts need the ``lisa-noise`` package (``pip install lisa-noise``, 0.0.3 or
+later) and the processed data files, which are not part of this repository.
+Point ``LISA_NOISE_DATA`` at the directory holding them and run every script
+from this directory with an interpreter that has ``lisa_noise`` installed, e.g.
 
-    cd analysis && $LISA_NOISE_DIR/.venv/bin/python run_mle.py
+    cd analysis && LISA_NOISE_DATA=/path/to/data python run_mle.py 0
 """
 
 from __future__ import annotations
@@ -32,31 +32,36 @@ import jax.numpy as jnp
 
 jax.config.update("jax_enable_x64", True)
 
+from lisa_noise.config import load_config  # noqa: E402
 from lisa_noise.io.read import load_segment  # noqa: E402
 from lisa_noise.likelihood.likelihood import (  # noqa: E402
     data_covariance,
     log_likelihood_from_data_cov,
 )
 from lisa_noise.linalg import _inverse_and_logdet_3x3  # noqa: E402
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel  # noqa: E402
-from lisa_noise.modelled.knots import build_knots  # noqa: E402
+from lisa_noise.modelled.compute_covariance import (  # noqa: E402
+    SPEED_OF_LIGHT,
+    build_data_model,
+    ltts_at_epochs,
+)
+from lisa_noise.modelled.knots import Knots, build_knots  # noqa: E402
 from lisa_noise.modelled.prior import build_bounds  # noqa: E402
-from lisa_noise.modelled.window import U_AET, build_window, rotate_basis  # noqa: E402
+from lisa_noise.modelled.window import U_AET  # noqa: E402
 from lisa_noise.spline import spline_basis  # noqa: E402
 
 logging.getLogger().setLevel(logging.WARNING)
 
 HERE = Path(__file__).resolve().parent
-# The lisa-noise checkout: the package (editable install in its .venv) and the
-# processed data under lisa_data/. Override with LISA_NOISE_DIR.
-ROOT = Path(os.environ.get("LISA_NOISE_DIR", "~/Documents/Work/Code/lisa-noise")).expanduser()
+# The directory with the data files of the paper (see ../README.md); override
+# with LISA_NOISE_DATA. The default is where they live on the first author's machine.
+DATA_DIR = Path(os.environ.get("LISA_NOISE_DATA", "~/Documents/Work/Code/lisa-noise/lisa_data")).expanduser()
 # The two conditionings of the same L1 record, by the Kaiser parameter of the
 # anti-alias FIR. beta = 31 is the baseline of the paper; beta = 5 is kept as the
 # stress test of the data model and is selected with LISA_NOISE_BETA=5, which
 # also sends the results and figures to their own directories.
 DATA_FILES = {
-    31.0: ROOT / "lisa_data" / "processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5",
-    5.0: ROOT / "lisa_data" / "processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5",
+    31.0: DATA_DIR / "processed_L1_30d_0p2Hz_hp5e-5_trim1d_beta31.h5",
+    5.0: DATA_DIR / "processed_L1_30d_0p2Hz_hp5e-5_trim1d.h5",
 }
 BETA = float(os.environ.get("LISA_NOISE_BETA", "31"))
 DATA_FILE = DATA_FILES[BETA]
@@ -67,6 +72,9 @@ OUT.mkdir(exist_ok=True)
 FIG.mkdir(exist_ok=True)
 
 SCIENCE_BAND = (1e-4, 1e-1)  # Hz
+# The parametric instrument spectra the knots are seeded from (the simulation's
+# settings, Table I): lisa-noise's defaults.
+INSTRUMENT = load_config()["modelled"]["instrument"]
 N_LTT_EPOCHS = 8  # geometry averaged over the segment
 PRIOR_DEX = 20.0  # full width of the uniform prior box per knot (±10 dex)
 SEED = 11_07_1993
@@ -86,19 +94,20 @@ class Setup:
     N: int
     dt: float
     t0: float
-    knots: dict
+    knots: Knots
     names: list[str]
     knot_f: np.ndarray
     n_free_tma: int
     bounds: tuple[np.ndarray, np.ndarray]
     x0: np.ndarray  # parametric seed (= injected spectra here)
-    model: TDI2NoiseModel
+    model: Any  # the data model of Eq. (18): WindowedModel(ConditionedModel(TDI2NoiseModel))
     logl: Callable[[Any], Any]  # jitted, params -> scalar
     logl_batch: Callable[[Any], Any]  # jitted vmap, (n, ndim) -> (n,)
     grad: Callable[[Any], Any]  # jitted gradient
     t_setup: float
     info: dict = field(default_factory=dict)
     data_cov: Any = None  # (Nf, 3, 3) d d^dagger, precomputed for the likelihood
+    ltts: Any = None  # (n_epochs, 6) light travel times the kernels are averaged over
 
     # ── convenience ────────────────────────────────────────────────────────
     @property
@@ -111,6 +120,14 @@ class Setup:
 
     def cross_periodogram(self, i: int, k: int) -> np.ndarray:
         return (2.0 * self.dt / self.N) * self.data[:, i] * np.conj(self.data[:, k])
+
+    def instrument(self, params: Any) -> np.ndarray:
+        """Instrument covariance Sigma_inst of Eq. (17) at ``params``, science grid."""
+        return instrument_covariance(self.model, params)
+
+    def conditioned(self, params: Any) -> np.ndarray:
+        """R Sigma_inst + A of Eq. (21), no taper, at ``params``, science grid."""
+        return conditioned_covariance(self.model, params)
 
     def whitened(self, C: Any) -> np.ndarray:
         """Per-bin whitened residual q_j = (2Δt/N) d† C⁻¹ d (mean 3 if correct)."""
@@ -130,10 +147,10 @@ class Setup:
 
     def spectrum(self, comp: str, x_free: np.ndarray, fgrid: np.ndarray) -> np.ndarray:
         """Spline spectrum of one component (requirement units) on ``fgrid``."""
-        kd = self.knots[comp]
-        vals = kd["log10_value"].copy()
-        vals[~kd["ghost_mask"]] = x_free
-        return 10.0 ** (spline_basis(kd["freq"], fgrid) @ vals)
+        kd = getattr(self.knots, comp)
+        vals = kd.log10_value.copy()
+        vals[~kd.ghost_mask] = x_free
+        return 10.0 ** (spline_basis(kd.freq, fgrid) @ vals)
 
     def split(self, x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         return x[: self.n_free_tma], x[self.n_free_tma :]
@@ -155,7 +172,76 @@ class Setup:
 
 
 def to_aet(C: np.ndarray) -> np.ndarray:
-    return rotate_basis(np.asarray(C), np.asarray(U_AET), np)
+    """``U C U^T`` for every matrix of a ``(..., 3, 3)`` stack, XYZ to AET."""
+    return np.einsum("ab,fbc,dc->fad", U_AET, np.asarray(C), U_AET)
+
+
+def unit_conversions(freq: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Eq. (6): acceleration and displacement to fractional frequency."""
+    omega = 2 * np.pi * np.asarray(freq, dtype=float)
+    with np.errstate(divide="ignore"):
+        tma = np.where(omega > 0, 1.0 / (omega * SPEED_OF_LIGHT) ** 2, 0.0)
+    return tma, (omega / SPEED_OF_LIGHT) ** 2
+
+
+def _band_rows(model: Any) -> slice:
+    """Rows of a windowed model's inner (guard-grid) models that are the science band."""
+    info = getattr(model, "info", None)
+    if info is None or "i_lo" not in info:  # not windowed: already on the science grid
+        return slice(None)
+    assert info["i_lo"] - info["half_width"] <= 0, "guard grid must start at DC"
+    return slice(info["i_lo"], info["i_hi"] + 1)
+
+
+def instrument_covariance(model: Any, params: Any) -> np.ndarray:
+    """Sigma_inst of the innermost model of ``model``, on its science grid."""
+    inner = model
+    while hasattr(inner, "inner"):
+        inner = inner.inner
+    return np.asarray(inner(None, params))[_band_rows(model)]
+
+
+def conditioned_covariance(model: Any, params: Any) -> np.ndarray:
+    """The model one layer below the taper (R Sigma_inst + A), science grid."""
+    inner = model.inner if hasattr(model, "info") and "i_lo" in model.info else model
+    return np.asarray(inner(None, params))[_band_rows(model)]
+
+
+def data_model(
+    freq: np.ndarray,
+    seg: Any,
+    knots: Knots,
+    *,
+    t0: float,
+    n_ltt_epochs: int,
+    xp: Any = jnp,
+    taper: bool = True,
+    response: bool = True,
+    method: str = "patches",
+    n_samples: int | None = None,
+    delta_t: float | None = None,
+    ltt_data: dict | None = None,
+) -> Any:
+    """The paper's covariance model on ``freq`` for a segment, with any of the
+    conditioning layers switched off: the kernels averaged over ``n_ltt_epochs``
+    of the segment starting at ``t0``, the taper and the filter/decimation
+    response as the processed file records them."""
+    n_samples = int(seg.n_samples if n_samples is None else n_samples)
+    delta_t = float(seg.delta_t if delta_t is None else delta_t)
+    ltts = ltts_at_epochs(
+        seg.ltts if ltt_data is None else ltt_data, t0, n_samples * delta_t, n_ltt_epochs
+    )
+    return build_data_model(
+        freq,
+        ltts,
+        knots,
+        xp,
+        processing=seg.processing_kwargs if response else None,
+        taper=dict(seg.window_kwargs) if taper else None,
+        n_samples=n_samples,
+        delta_t=delta_t,
+        method=method,
+    )
 
 
 def setup(
@@ -164,7 +250,7 @@ def setup(
     response: bool = True,
     n_ltt_epochs: int = N_LTT_EPOCHS,
     n_oms_knots: int = 8,
-    knots: dict | None = None,
+    knots: Knots | None = None,
 ) -> Setup:
     """Load a segment and build the paper's data model and compiled likelihood.
 
@@ -175,33 +261,15 @@ def setup(
     seg = load_segment(str(DATA_FILE), segment, SCIENCE_BAND)
     freq, data, N, dt, t0 = seg.freq, seg.data_xyz, seg.n_samples, seg.delta_t, seg.t0
     if knots is None:
-        knots = build_knots(freq, science_band=SCIENCE_BAND, n_oms_knots=n_oms_knots)
-    bounds, x0 = build_bounds(
-        knots, prior_width_dominant=prior_dex, prior_width_subdominant=prior_dex
-    )
-    tma, oms = knots["tma"], knots["oms"]
-    n_free_tma = int((~tma["ghost_mask"]).sum())
-    names = [f"tma_{i}" for i in range(n_free_tma)] + [
-        f"oms_{i}" for i in range(x0.size - n_free_tma)
-    ]
+        knots = build_knots(freq, INSTRUMENT, science_band=SCIENCE_BAND, n_oms_knots=n_oms_knots)
+    bounds, x0 = build_bounds(knots, prior_dex)
+    n_free_tma, names = knots.n_tma, knots.param_names
     knot_f = np.concatenate(
-        [tma["freq"][~tma["ghost_mask"]], oms["freq"][~oms["ghost_mask"]]]
+        [knots.tma.freq[~knots.tma.ghost_mask], knots.oms.freq[~knots.oms.ghost_mask]]
     )
 
-    window = build_window(
-        seg.window_kwargs["window"], N, seg.window_kwargs.get("alpha")
-    )
-    kw: dict[str, Any] = dict(
-        t0=t0,
-        xp=jnp,
-        window=window,
-        delta_t=dt,
-        duration=N * dt,
-        n_ltt_epochs=n_ltt_epochs,
-    )
-    if response:
-        kw["response"] = seg.processing_kwargs
-    model = TDI2NoiseModel(freq, seg.ltts, knots, **kw)
+    ltts = ltts_at_epochs(seg.ltts, t0, N * dt, n_ltt_epochs)
+    model = data_model(freq, seg, knots, t0=t0, n_ltt_epochs=n_ltt_epochs, response=response)
 
     # The quadratic form is Tr(C^-1 D) with D = d d^dagger fixed, so D is formed
     # once here and the data never enter the compiled likelihood.
@@ -221,8 +289,8 @@ def setup(
     info = dict(
         window=dict(seg.window_kwargs),
         processing=dict(seg.processing_kwargs or {}),
-        window_info={k: v for k, v in (model.window_info or {}).items()},
-        response_info=dict(model.response_info or {}),
+        window_info=dict(model.info),
+        response_info=dict(model.inner.info) if response else {},
         n_bins=int(freq.size),
         N=int(N),
         dt=float(dt),
@@ -250,6 +318,7 @@ def setup(
         t_setup,
         info,
         data_cov,
+        ltts,
     )
 
 

@@ -5,14 +5,14 @@
 # Usage:  cd analysis && sh run_all.sh                    (the paper's beta = 31 data set)
 #         cd analysis && LISA_NOISE_BETA=5 sh run_all.sh  (the beta = 5 comparison)
 #
-# Needs the lisa-noise checkout and its virtual environment (LISA_NOISE_DIR,
-# default ~/Documents/Work/Code/lisa-noise) with the processed data under its
-# lisa_data/ directory; see ../README.md. Logs go to $OUT/<step>.log.
+# Needs an environment with lisa-noise installed (pip install lisa-noise) and
+# the data files under $LISA_NOISE_DATA; see ../README.md. PYTHON selects the
+# interpreter (default: python on the PATH). Logs go to $OUT/<step>.log.
 #
 # Rough wall times on an M3 Max laptop are given per step. The whole script is
 # about three hours, one of them the (T, n_e) grid at the end.
 set -e
-PY="${LISA_NOISE_DIR:-$HOME/Documents/Work/Code/lisa-noise}/.venv/bin/python"
+PY="${PYTHON:-python}"
 OUT="output"
 [ "${LISA_NOISE_BETA:-31}" = "31" ] || OUT="output_beta${LISA_NOISE_BETA}"
 mkdir -p "$OUT"

@@ -6,7 +6,7 @@ Reads ``paper/output/mle_segment{k}.npz`` and ``mcmc_segment{k}.npz`` and writes
 - ``paper/output/tables_segment{k}.tex``  LaTeX rows for the paper's tables
 - ``paper/output/analysis_segment{k}.json`` every number quoted in the text
 
-Usage: ``.venv/bin/python paper/analyse.py [segment]``
+Usage: ``python analyse.py [segment]``
 """
 
 from __future__ import annotations
@@ -141,7 +141,7 @@ def main(segment: int = 0) -> None:
     analysis: dict = dict(segment=segment)
 
     # ── 1. the zeros of the transfer at the zoom maximum ────────────────────
-    C_inst_zoom = np.asarray(S.model.unwindowed(freq, x_zoom))
+    C_inst_zoom = S.instrument(x_zoom)
     centres = S.null_centres(C_inst_zoom)
     # ── 2. posterior bands, cross-spectra (real parts, 41-bin averaged data) ─
     re_d, re_i = mc["csd_data_re"], mc["csd_inst_re"]

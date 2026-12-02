@@ -5,7 +5,7 @@ against the half width of the box about the seed from which the twenty starts
 were drawn, the fraction of starts that reach the maximum (bars, with the count
 over each) and the median wall time of one start (line, right axis).
 
-Writes ``figures/paper/fig_seed_mc.png``. Usage: ``.venv/bin/python fig_seed_mc.py``
+Writes ``figures/paper/fig_seed_mc.png``. Usage: ``python fig_seed_mc.py``
 """
 
 from __future__ import annotations

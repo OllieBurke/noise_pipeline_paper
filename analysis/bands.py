@@ -6,7 +6,7 @@ bottoms of the zeros). This script redraws the same number of posterior samples,
 evaluates the data model and the instrument covariance in double precision and
 overwrites the band arrays in place, leaving every other key untouched.
 
-Usage: ``.venv/bin/python paper/bands.py [segment]``
+Usage: ``python bands.py [segment]``
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ def main(segment: int = 0) -> None:
     for n, i in enumerate(idx):
         p = jnp.asarray(samples[i])
         Cd = np.asarray(S.model(S.freq, p))
-        Ci = np.asarray(S.model.unwindowed(S.freq, p))
+        Ci = S.instrument(p)
         diag_data[n] = np.real(np.diagonal(Cd, axis1=1, axis2=2))
         diag_inst[n] = np.real(np.diagonal(Ci, axis1=1, axis2=2))
         for m, (a, b, _) in enumerate(PAIRS):

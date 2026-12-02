@@ -11,7 +11,7 @@ band means are in Table ``tab:stages``.
 
 The residuals are cached in ``output/stages_q_segment0.npz`` after the first run.
 
-Usage: ``.venv/bin/python fig_stages.py [out_dir]`` (default ``../figures/paper``)
+Usage: ``python fig_stages.py [out_dir]`` (default ``../figures/paper``)
 """
 
 from __future__ import annotations
@@ -25,11 +25,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy import stats
 
-from common import DATA_FILE, FIG, N_LTT_EPOCHS, OUT, SCIENCE_BAND, setup
+from common import DATA_FILE, FIG, N_LTT_EPOCHS, OUT, SCIENCE_BAND, data_model, setup
 from lisa_noise.io.read import load_segment
-from lisa_noise.modelled.compute_covariance import TDI2NoiseModel
 from lisa_noise.modelled.response import conditioning_response
-from lisa_noise.modelled.window import build_window
 
 matplotlib.use("Agg")
 OUT_DIR = Path(sys.argv[1]) if len(sys.argv) > 1 else FIG
@@ -45,13 +43,11 @@ def residuals() -> tuple[np.ndarray, np.ndarray, list[int]]:
         return z["freq"], z["q"], list(z["centres"])
     S = setup(0)
     seg = load_segment(str(DATA_FILE), 0, SCIENCE_BAND)
-    window = build_window(seg.window_kwargs["window"], S.N, seg.window_kwargs.get("alpha"))
     x0 = jnp.asarray(S.x0)
-    m_taper = TDI2NoiseModel(S.freq, seg.ltts, S.knots, t0=S.t0, xp=jnp, window=window, delta_t=S.dt,
-                             duration=S.N * S.dt, n_ltt_epochs=N_LTT_EPOCHS)
+    m_taper = data_model(S.freq, seg, S.knots, t0=S.t0, n_ltt_epochs=N_LTT_EPOCHS, response=False)
     R = np.asarray(conditioning_response(S.freq, seg.processing_kwargs))
     C_taper = np.asarray(m_taper(S.freq, x0))
-    C_inst = S.model.unwindowed(S.freq, x0)
+    C_inst = S.instrument(x0)
     q = np.stack([S.whitened(C_inst), S.whitened(C_taper), S.whitened(R[:, None, None] * C_taper), S.whitened(S.model(S.freq, x0))])
     centres = S.null_centres(C_inst)
     np.savez(CACHE, freq=S.freq, q=q, centres=np.array(centres))

@@ -6,7 +6,7 @@ epochs n_e (the two frozen geometries as extra rows), each cell annotated.
 The expected log-likelihood loss is printed as a table. Also prints a LaTeX
 table of the same numbers.
 
-Writes ``figures/paper/fig_geometry_grid.png``. Usage: ``.venv/bin/python fig_geometry_grid.py``
+Writes ``figures/paper/fig_geometry_grid.png``. Usage: ``python fig_geometry_grid.py``
 """
 
 from __future__ import annotations

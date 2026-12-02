@@ -13,7 +13,7 @@ read by eye. Where the posterior is Gaussian the red dashes lie on the purple.
 - ``paper/figures/fig_corner_tm.png``   the nine test-mass knots
 - ``paper/figures/fig_corner_oms.png``  the eight readout knots
 
-Usage: ``.venv/bin/python paper/fig_corner.py [segment]``
+Usage: ``python fig_corner.py [segment]``
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from scipy import stats  # noqa: E402
 
-from common import FIG, OUT, SCIENCE_BAND  # noqa: E402
+from common import FIG, INSTRUMENT, OUT, SCIENCE_BAND  # noqa: E402
 from lisa_noise.modelled.knots import build_knots  # noqa: E402
 
 plt.rcParams.update({"figure.dpi": 100, "savefig.dpi": 200, "savefig.bbox": "tight"})
@@ -46,9 +46,9 @@ def load(segment: int):
     mc = np.load(OUT / f"mcmc_segment{segment}.npz")
     mle = np.load(OUT / f"mle_segment{segment}.npz")
     samples, x0 = mc["samples"], mle["x0"]
-    knots = build_knots(mc["freq"], science_band=SCIENCE_BAND)
-    f_tm = knots["tma"]["freq"][~knots["tma"]["ghost_mask"]]
-    f_oms = knots["oms"]["freq"][~knots["oms"]["ghost_mask"]]
+    knots = build_knots(mc["freq"], INSTRUMENT, science_band=SCIENCE_BAND)
+    f_tm = knots.tma.freq[~knots.tma.ghost_mask]
+    f_oms = knots.oms.freq[~knots.oms.ghost_mask]
     n_tm = f_tm.size
     assert n_tm + f_oms.size == samples.shape[1]
     labels = [f"tm\n{fmt_freq(f)}" for f in f_tm] + [
