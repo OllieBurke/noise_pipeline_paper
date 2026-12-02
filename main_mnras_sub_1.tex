@@ -243,7 +243,7 @@ For our simulation, we neglect tilt-to-length coupling noise, clock noise, laser
 
 The TDI streams, the light travel times between arms and the spacecraft orbits are written in the level 1 (L1) file format using the \texttt{mojito} package~\citep{mojito_2026}. 
 
-\begin{table}[t]
+\begin{table}
 \centering
 \caption{The data set. \emph{Top}: the simulated L1 data, the TDI streams as the instrument model delivers them. \emph{Bottom}: the post-processed L1 data, the product of \texttt{MojitoProcessor} (Sec.~\ref{subsec:simulation}) that every analysis in this paper consumes; each setting is described in the package documentation~\citep{Burke_MojitoProcessor_2026}. The L1 rate is $f_1 = \SI{4}{Hz}$; the decimated rate is $f_s = \SI{0.2}{Hz}$, whose Nyquist frequency $f_s/2 = \SI{0.1}{Hz}$ is the top of the analysis band.}
 \label{tab:sim_params}
@@ -284,7 +284,7 @@ Product               & HDF5: $X,Y,Z$ segments, light travel \\
 
 The \texttt{MojitoProcessor} package~\citep{Burke_MojitoProcessor_2026} reads in the three TDI data streams, orbital information and the sampling properties. It then gives the user the freedom to filter, downsample, trim, segment, and window the data stream for downstream analyses. The package returns the time-domain segmented post-processed data, the light travel times, and metadata describing the post-processing effects (filtering, decimation, windowing, segmentation). The details of the package are carefully outlined in the documentation of \citet{Burke_MojitoProcessor_2026} and we refer the interested reader there. Our post-processing simulation parameters are outlined in the bottom block of Table~\ref{tab:sim_params}. 
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_data_vs_instrument.png}
     \caption{(Top panel): The post-processed data of the $T$ channel of the first segment against the instrument covariance $\bSigma_{\rm inst}$ of Eq.~\eqref{eq:kernel_factorisation} at the injected spectra, with LTTs evaluated at the midpoint of the segment $t = t_{\rm mid}$. (Middle panel): The first zero of $X$ at \SI{30}{mHz} with $500$ bins to either side. The zero of the data drifts by eight bins over the week and is smeared over them. The frozen covariance falls to zero at one bin. The bottom panel is $X$ at the \SI{60}{mHz} zero, \SI{4}{mHz} to either side. The decimation folds power from above the Nyquist frequency onto this zero. The instrument covariance is significantly inconsistent with the data at this zero. Produced by \srclink{fig_conditioning.py}.}
@@ -322,7 +322,7 @@ For inference we regard the analytical model of Eqs.~\eqref{eq:psd_seed_tm}--\eq
   
 We remark that we are using knowledge of the truth to build the spline and set the ghost points. In essence, the true PSD only sets the centre of the prior box we sample over. We believe this is reasonable as experts related to LISA instrumentation should have excellent prior knowledge of how the instrument is performing. This knowledge can be used to set informative priors on the knot values of the splines.
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_model_ingredients.png}
     \caption{The spline representation of the two secondary noises. The seed spectra of Eqs.~\eqref{eq:psd_seed_tm}--\eqref{eq:psd_seed_oms}, in requirement units, acceleration for the test mass and displacement for the readout. The free knots (filled circles) and the fixed ghost knots outside the band (crosses). The analysis band is shaded. The test-mass knots cluster around the turning point of the spectrum at $f_{\rm turn} \simeq 2.6\mHz$ whereas the readout knots are uniform in $\log f$. The dashed curve is one draw from the uniform prior on the knot values, narrowed to $\pm 2$ in $\log_{10}$ for legibility. For inference we consider $\pm 10$ in $\log_{10}$ for the prior. Produced by \srclink{fig_mle_only.py}.}
@@ -360,7 +360,7 @@ Figure~\ref{fig:averaged_zero} compares the periodogram of the data at the first
 
 In Appendix~\ref{app:sec_checking_avg_transfer_func}, we have carefully checked that $n_{e} = 8$ is a sufficient number of epochs required to treat the time-evolving data. Results in that appendix are tabulated in Table~\ref{tab:geometry} and Fig.~\ref{fig:geometry_grid}. 
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_averaged_zero.png}
     \caption{The \SI{30}{mHz} zero of $X$ on the first segment, $500$ bins to either side. The periodogram of the conditioned data (grey) against the instrument covariance at the injected spectra with the geometry frozen at the middle of the segment, $\bSigma_{\rm inst}$ (blue dashed), and with the kernels averaged over $n_e = 8$ epochs, $\bar{\bSigma}_{\rm inst}$ of Eq.~\eqref{eq:avg_kernel_factorisation} (red). The two differ only within a few bins of the zero, shown in the inset. The zero of the data drifts by eight bins over the week and is smeared over them. The frozen covariance falls to zero at one bin, the averaged one follows the data. Produced by \srclink{fig_conditioning.py}.}
@@ -420,7 +420,7 @@ where $\tilde{\boldsymbol{z}}_{j} \in \mathbb{C}^{3}$ holds the whitened residua
 \end{equation}
 so that $q_j$ is the sum of the squared moduli of three independent standard complex Gaussians, which is Gamma distributed with mean three and scale one. Equivalently $2 q_j \sim \chi^{2}_{6}$, the chi-square of the six real components of $\tilde{\boldsymbol{z}}_j$, each of variance $1/2$. Equation~\eqref{eq:whitened_gamma} is a convenient packed representation of the whitened residuals $\tilde{\boldsymbol{z}}_{j}$ and will be used frequently throughout this manuscript. 
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_stages_hist.png}
     \caption{The distribution of $q_j$ over the $60\,420$ bins of the band for the four stages of the data model, the instrument covariance alone, with the taper, with the response and with the aliased power, which is Eq.~\eqref{eq:data_model_cov}, against the $\Gamma(3,1)$ law of Eq.~\eqref{eq:whitened_gamma}. The bulk is the same for every stage, since most of the band is unaffected by the conditioning. The three incomplete models leave the law at $q_j \simeq 8$ with a flat tail that runs off the axis, about $3\%$ of the bins; the full data model follows it to the last bin. Produced by \srclink{fig_stages.py}.}
@@ -431,7 +431,7 @@ We now verify the effect each post-processing step has on the overall noise cova
 
 Figure~\ref{fig:stages_hist} plots the histogram of $q_j$ and compares it to the expected $\Gamma(3,1)$ distribution. Only when including the aliased power do the whitened residuals follow their expected distribution. This is due to the enormous values of $q_j$ around the zeros of the transfer function (see Fig.~\ref{fig:data_model_zero}), which is the reason for the very heavy tails in the mis-modelled covariance matrices. For the interested reader, the left-hand panel of Table~\ref{tab:stages} in Appendix~\ref{app:verification} gives the mean of $q_j$ over specific frequency bands whilst incorporating the post-processing effects incrementally. Figure~\ref{fig:data_model_zero} shows the result at the \SI{60}{mHz} zero. The data model is consistent with the periodogram of the data through the zero. 
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_data_model_zero.png}
     \caption{The \SI{60}{mHz} zero of $X$ on the first segment, as in Fig.~\ref{fig:data_vs_instrument} (bottom), with the data model added. The periodogram of the conditioned data (grey) against the instrument covariance $\bSigma_{\rm inst}$ with the geometry frozen at the middle of the segment (blue dashed) and the data model $\bar{\bSigma}_{\rm data}$ of Eq.~\eqref{eq:data_model_cov} (red dashed), both at the injected spectra. Produced by \srclink{fig_conditioning.py}.}
@@ -457,7 +457,7 @@ With the MLE and associated uncertainty estimate, it is then possible to aid sam
 We use the parallel-tempered ensemble sampler \texttt{Eryn}~\citep{Karnesis:2023ras,Foreman-Mackey:2012any}, $40$ walkers at each of $3$ temperatures, with priors set as $\pm 10$ in $\log_{10}$ of the seeded knot values. We run $500$ burn-in iterations, which are discarded, followed by $2\,000$ iterations that are kept. With our settings, we obtain $80\,000$ cold-chain samples from $296\,052$ likelihood evaluations in \SI{10}{min}. The cold chain accepts $24\%$ of its proposals. The likelihoods of the proposed walkers are evaluated using 8 threads, each through the same compiled likelihood call. For the initial starting values, we begin the walkers in a ball of the Fisher-based width of Eq.~\eqref{eq:laplace} about the zoom maximum to speed up the search for the global maximum. The priors are still set as $\pm 10$ in $\log_{10}$. The cold chain gives the posterior samples. The spectra of Sec.~\ref{subsec:results_mcmc} and their credible bands are evaluated on a thinned subset of it. 
  
 \subsection{Computational cost} 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_cost.png}
     \caption{Cost of the pipeline for one seven-day segment ($N_f = 60\,420$ bins, $17$ parameters) on a laptop CPU (Apple M3 Max), one process with JAX's default threading. \emph{Blue}: one likelihood call with the instrument covariance alone and with the full data model of Eq.~\eqref{eq:data_model_cov}, the same call on the \texttt{numpy} backend, and the Fisher matrix from $34$ gradient evaluations. The likelihood numbers are medians over $50$ calls. \emph{Red}: the JIT compilation, which also builds the kernels, the aliased power and the convolution regions, once per segment; then the single start from the seed, the zoom scheme over the $\pm 10$ box and the sampler. Produced by \srclink{fig_cost.py} from \srclink{timings.py}, \srclink{run_mle.py} and \srclink{run_mcmc.py}.}
@@ -477,14 +477,14 @@ We begin by performing a single L-BFGS-B run from the parametric seed. With the 
 Figure~\ref{fig:seed_mc} runs the L-BFGS-B fit from starting points drawn progressively farther from the seed. Convergence to local maxima rather than the global maximum occurs for two reasons. The one failure at $\pm 2$ sits at the three lowest test-mass knots. The failures at $\pm 3$ and beyond sit at the test-mass knots between \SI{5}{} and \SI{30}{mHz}, where the test-mass and OMS spectra trade off. 
 No run failed to converge. Every one of the $6 \times 20 = 120$ runs satisfied the optimiser's own test, and the number of iterations grew only from $39$ to $172$ across the whole range. What we learn from this figure is that the single-start scheme should only be used if exceptionally tight priors are placed on a known instrumental seed that is believed to be close to the truth. This scheme, although cheap, does risk converging onto local maxima. A single start appears reliable only within one in $\log_{10}$ of the truth, mostly reliable within two or three, and no further.
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_seed_mc.png}
     \caption{The single start from random seeds on segment 0. Twenty starts are drawn uniformly from a box about the seed, of the half width on the axis, and each is optimised with L-BFGS-B. Bars: the fraction that reach the maximum, with the count over each bar. Line: the median wall time of one start, after the \SI{41}{s} set-up. Within $\pm 3$ in $\log_{10}$ every start but three arrives; beyond that two thirds end on a local maximum. Produced by \srclink{fig_seed_mc.py}.}
     \label{fig:seed_mc}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_zoom.png}
     \caption{The zoom scheme on segment 0, prior box $\pm 10$ in $\log_{10}$ about the seed. \emph{Top}: the log-likelihood of every start after optimisation, relative to the polished maximum $\lambda_{\rm MLE}$ (gold diamond). The stars are the best three of a round, which become the centres of the boxes of the next round, of half the width. The dotted line is $10$ in log-likelihood below the maximum, the threshold of the percentages on the axis. \emph{Bottom}: the same rounds in the plane of the two least constrained knots, the test-mass knots at \SI{28}{} and \SI{100}{mHz}. The boxes of each round are drawn in its colour. Filled points are within $10$ in log-likelihood of the maximum, open points are further below. The spread of the filled points is the width of the likelihood in these knots, $1.3$ in $\log_{10}$ in Sec.~\ref{subsec:results_mcmc}. Produced by \srclink{fig_zoom.py}.}
@@ -496,14 +496,14 @@ Figure~\ref{fig:zoom} depicts the zoom scheme in action, for the prior box of $\
 
 The total wall time including set up is about five minutes per segment, and the segments can be run in parallel. The uncertainty of the knot values is then estimated from Eq.~\eqref{eq:laplace}. The result of this MLE scheme feeds into the parameter sampling described below.
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_mle_spectra.png}
     \caption{Maximum likelihood and the sampled posterior on the first segment. The recovered test-mass (top) and readout (bottom) spectra: the injected seed (black), the zoom maximum at $\pm 10$ in $\log_{10}$ (red dashed, its knots marked) and the posterior median and $90\%$ band of the chain (purple). Both follow the seed across the band. The posterior band opens downwards above \SI{8}{mHz} (Sec.~\ref{subsec:results_mcmc}). Produced by \srclink{fig_mle_mcmc.py}.}
     \label{fig:mle_spectra}
 \end{figure}
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_mle_X.png}
     \caption{The $X$ channel on the first segment, over the band (top) and within \SI{4}{mHz} of each zero of the transfer (bottom). The periodogram of the conditioned data (grey), the data model $\bar{\bSigma}_{\rm data}$ of Eq.~\eqref{eq:data_model_cov} at the zoom maximum (red dashed) and its posterior median and $90\%$ band (purple). The bands are narrower than the lines except at the low edge of the band and at the bottoms of the zeros. Produced by \srclink{fig_mle_mcmc.py}.}
@@ -522,7 +522,7 @@ Figure~\ref{fig:sweep} includes the histogram of the whitened residual $q_j$ of 
 
 Finally, we analyse the full 30 days by segmenting the data into $T_{\rm seg} = 7$ day segments. Using the zoom scheme with a prior of $\pm 10$ in $\log_{10}$, we plot the whitened residuals $q_j$ of every segment in Fig.~\ref{fig:sweep}. Each segment follows the $\Gamma(3,1)$ law within the scatter of a histogram, demonstrating that the post-processed instrumental covariance matrix accurately describes the data. Each segment can be treated as independent, so the analysis could be run in parallel. The inference time of each segment is the same -- resulting in 5 minutes for a month, or two years' worth of data. 
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_sweep.png}
     \caption{The fits across the thirty days. The histogram of the whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the zoom maximum of each of the four segments, against the $\Gamma(3,1)$ law (red line). The band is two standard deviations of the Poisson scatter of a histogram of $60\,420$ bins about the law. Produced by \srclink{fig_sweep.py}.}
@@ -748,7 +748,7 @@ with $\Sigma_{XY} \equiv [\bSigma_{\rm inst}]_{XY}$.
 
 This appendix collects further checks of the data model referred to in Secs.~\ref{sec:avg_TDI_response} and \ref{subsec:verification}. In Table~\ref{tab:geometry}, we compute the mean of $q_j$ with the full data model of Eq.~\eqref{eq:data_model_cov} to test the averaging procedure. The first column uses a covariance with the LTTs evaluated at the single instant $t = t_{\rm mid}$. The other columns average the kernels over $n_e$ epochs. Figure~\ref{fig:geometry_grid} repeats the test as the segment duration grows. Finally, Table~\ref{tab:stages} tests the data model stage by stage, adding the windowing, filtering and decimation one at a time to the averaged covariance matrix. The captions give more details. The mean of $q_j$ over a band is three when the covariance is consistent with the data. 
 
-\begin{table*}[t]
+\begin{table*}
 \centering
 \caption{Mean whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the injected spectra on segment 0, with only the geometry of the kernels of Eq.~\eqref{eq:averaged_kernels} varied between the columns. Bands and zeros as in Table~\ref{tab:stages}. The last column is the standard error of the band mean. Away from the zeros every column is consistent with $3$, so the geometry matters only at the zeros. At the \SI{30}{mHz} zero the frozen geometry leaves $4.1$ and costs $10$ in log-likelihood. Averaging over $n_e \ge 6$ epochs brings the residual to $3.3$ and the log-likelihood to within $0.03$ of $n_e = 16$. At the \SI{60}{} and \SI{90}{mHz} zeros the aliased power dominates and the geometry makes no difference. Below the residuals, the log-likelihood of the injected spectra relative to $n_e = 16$, the set-up time of the model, which evaluates the kernels once per epoch and grows with $n_e$, and the cost of a likelihood call, which does not depend on $n_e$. Produced by \srclink{geometry_table.py}.}
 \label{tab:geometry}
@@ -781,14 +781,14 @@ likelihood call [ms] & 2.8 & 2.9 & 2.9 & 2.9 & 3.0 & 2.9 & 3.0 & \\
 \end{tabular}
 \end{table*}
 
-\begin{figure}[t]
+\begin{figure}
     \centering
     \includegraphics[width=\linewidth]{figures/paper/fig_geometry_grid.png}
     \caption{The colour is the mean whitened residual $\bar{q}$ of Eq.~\eqref{eq:whitened_gamma} over the seven bins at the bottom of the \SI{30}{mHz} zero, minus three, for the geometry frozen at $t_{\rm mid}$ (bottom row) or averaged over $n_e$ epochs, for segments of one to twenty-eight days. Along the top, the number of bins the zero drifts over the segment, which grows as $T^{2}$ by Eq.~\eqref{eq:drift_equation}. The frozen geometry is sufficient only for segments of about a day. For longer segments the averaged kernels are needed, and $n_e = 8$ suffices up to a month. We use $n_e = 8$ and $T = 7$ days for convenience. Nothing in the model prevents a single twenty-eight day segment. Produced by \srclink{geometry_grid.py}.}
     \label{fig:geometry_grid}
 \end{figure}
 
-\begin{table*}[t]
+\begin{table*}
 \centering
 \caption{Mean whitened residual $q_j$ of Eq.~\eqref{eq:whitened_gamma} at the injected spectra on segment 0, per band and per stage of the data model. The stages are the instrument covariance alone, $\bar{\bSigma}_{\rm inst}$, with the geometry averaged but nothing of the conditioning; the taper convolution, $|\tilde{\bw}|^{2}\ast\bar{\bSigma}_{\rm inst}$; the response added, $R\,(|\tilde{\bw}|^{2}\ast\bar{\bSigma}_{\rm inst})$, applied after the convolution, which differs from the order of Eq.~\eqref{eq:data_model_cov} only within a window width of the band edges; and the aliased power added, which is the full data model of Eq.~\eqref{eq:data_model_cov}. The left block is the data set of Table~\ref{tab:sim_params}, conditioned with the $\beta = 31$ anti-alias filter. The right block is the same record conditioned with $\beta = 5$. The last column is the standard error of the band mean, $\sqrt{3/n}$ for the $n$ bins of the band. The last three rows take the mean over the $41$ bins centred on each zero of the transfer. Reading across, the instrument covariance alone sits three per cent low below \SI{50}{mHz}, which is the scale of the taper. The taper convolution removes that. The response fixes the band between \SI{70}{} and \SI{80}{mHz} and raises the residual above it, where the fold adds the power that the response takes away. The aliased power brings every band and every zero to $3$. At $\beta = 5$ the aliased power sits at the bottom of the band instead, five orders of magnitude in the lowest decade, and again only the full model recovers $3$. Produced by \srclink{stages.py}.}
 \label{tab:stages}
@@ -849,7 +849,7 @@ the bias-product term of the scatter vanishing by Eq.~\eqref{eq:tr_antisym} and 
 
 Following \citet{burke2026mindsecondgapimpact}, let $\Upsilon_{\alpha} = \sqrt{\langle\Delta\hat{\lambda}^\alpha\Delta\hat{\lambda}^\alpha\rangle / (\boldsymbol{\Gamma}')^{-1}_{\alpha\alpha}}$ be the scatter of knot $\alpha$ in units of the width the real-only model quotes, and $\Xi_{\alpha} = \sqrt{(\boldsymbol{\Gamma}')^{-1}_{\alpha\alpha} / \boldsymbol{\Gamma}^{-1}_{\alpha\alpha}}$ that width in units of the width of the full model. On segment 0 we have computed $\Upsilon_{\alpha}$ and the result is between $0.9999$ and $1.0002$ and $\Xi_{\alpha}$ between $1.0000$ and $1.0024$; at the most asymmetric constellation of two years of the orbits, $0.999$--$1.002$ and $1.000$--$1.030$. We have checked the information loss in \srclink{imaginary_parts.py}, where the knot uncertainties widen by at most three per cent even at the most asymmetric constellation of two years of the orbits. The points here are critical if one were to assume a more model agnostic free spline fitted to the auto and cross spectra of LISA. One could build splines for the real parts and neglect the imaginary parts, reducing the number of parameters significantly and still yielding unbiased and accurate noise inference.
 
-\begin{figure*}[t]
+\begin{figure*}
     \centering
     \includegraphics[width=0.86\textwidth]{figures/paper/fig_mcmc_bands_csd.png}
     \caption{The posterior cross-spectra of the first segment. \emph{Left}: the real parts of the $XY$, $YZ$ and $ZX$ cross-spectra, the cross-periodogram averaged over $41$ bins (grey points) against the posterior median and $90\%$ band of the data model (red) and the median of the instrument covariance (blue). \emph{Right}: the same within $\pm\SI{4}{mHz}$ of each zero, on a linear scale, with the $\pm 1\sigma$ scatter of the average drawn about the median. The magnitude of a cross-periodogram is not an unbiased estimate of $|C_{ij}|$ where the coherence is low, which is why the real part is compared. Produced by \srclink{analyse.py}.}
@@ -860,14 +860,14 @@ Following \citet{burke2026mindsecondgapimpact}, let $\Upsilon_{\alpha} = \sqrt{\
 
 Figures~\ref{fig:corner_tm} and \ref{fig:corner_oms} show the posterior of Sec.~\ref{subsec:results_mcmc}. Every axis is the difference of the recovered knot value from the injected one in units of  $\log_{10}$. The contours enclose $39\%$ and $86\%$ of the samples, the $1\sigma$ and $2\sigma$ levels of a two-dimensional Gaussian. We overlay a Gaussian distribution centred on the MLE with width predicted by the inverse Fisher matrix computed through the Hessian of the log-likelihood function. The MCMC and MLE agree exceptionally well where the posterior samples are Gaussian. 
 
-\begin{figure*}[p]
+\begin{figure*}
     \centering
     \includegraphics[width=0.95\textwidth]{figures/paper/fig_corner_tm.png}
     \caption{The nine test-mass knots, in $\log_{10}$ from the injected value, which is the black line and the red dot. The posterior is purple. The zoom maximum $\lambda_{\rm MLE}$ is the red line. The red dashes are a multivariate Gaussian centred on the MLE, with covariance given by the inverse Fisher matrix $\bGamma^{-1}$, drawn as its marginal on the diagonal and its $1\sigma$ and $2\sigma$ contours on the other panels. Where the red dashes lie on the purple, the Gaussian describes the posterior. The seven knots below \SI{10}{mHz} are centred on the injected values; the two above have a sharp upper edge and trail off towards lower values. Produced by \srclink{fig_corner.py}.}
     \label{fig:corner_tm}
 \end{figure*}
 
-\begin{figure*}[p]
+\begin{figure*}
     \centering
     \includegraphics[width=0.95\textwidth]{figures/paper/fig_corner_oms.png}
     \caption{The eight readout knots, marked as in Fig.~\ref{fig:corner_tm}. The posterior of every knot is centred on the injected value to within $0.06$ in $\log_{10}$ at \SI{0.1}{mHz} and $0.005$ from \SI{5}{mHz} up. Produced by \srclink{fig_corner.py}.\label{lastpage}}
